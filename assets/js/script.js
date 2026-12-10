@@ -105,8 +105,12 @@ function showNotif(msg) {
     setTimeout(() => { notif.classList.add('translate-x-full'); setTimeout(() => notif.remove(), 300); }, 3000);
 }
 
-// Placeholder mostrado quando o navegador não consegue renderizar o arquivo (ex: fotos HEIC/HEIF de iPhone,
-// que o Chrome reconhece mas não decodifica nativamente). Ainda oferece um link para baixar o arquivo original.
+function favoriteIconSVG(isFav) {
+    return isFav
+        ? `<svg class="w-4 h-4 text-pink-500" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21s-6.716-4.35-9.428-7.062a6 6 0 118.485-8.485L12 6.343l.943-.89a6 6 0 118.485 8.485C18.716 16.65 12 21 12 21z"/></svg>`
+        : `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>`;
+}
+
 function renderUnsupportedPreview(container, filename, url) {
     container.innerHTML = `
         <div class="flex flex-col items-center justify-center gap-2 text-gray-400 p-6 text-center h-full w-full">
@@ -215,33 +219,73 @@ const Config = {
 
 const Store = {
     rootHandles: [], profiles: [], currentProfile: null, mediaFilter: 'all', sortMode: 'name', mediaSortMode: 'date-desc', searchTerm: '',
-    // Chave do cache: o PRÓPRIO handle do arquivo (identidade do objeto), nunca o nome.
-    // Nomes de arquivo se repetem com frequência entre pastas/subpastas (ex: IMG_0001.jpg),
-    // então usar o nome como chave fazia o app mostrar a mídia errada (bug corrigido).
     objectURLs: new Map(), maxCachedURLs: 400, globalMedia: [], animatedThumbs: false, displayMode: 'grouped',
     favorites: new Set(),
-    async getObjectURL(fileHandle) {
-        if (this.objectURLs.has(fileHandle)) {
-            const url = this.objectURLs.get(fileHandle);
-            // Reinsere para marcar como "usado recentemente" (ordem de iteração do Map = ordem de inserção).
-            this.objectURLs.delete(fileHandle);
-            this.objectURLs.set(fileHandle, url);
-            return url;
+
+    thumbURLs: new Map(), maxCachedThumbs: 400,
+
+    thumbSafeExts: new Set(['jpg', 'jpeg', 'png', 'bmp', 'avif']),
+    _lruGet(map, key) {
+        if (!map.has(key)) return null;
+        const url = map.get(key);
+
+        map.delete(key);
+        map.set(key, url);
+        return url;
+    },
+    _lruSet(map, maxSize, key, url) {
+        map.set(key, url);
+        if (map.size > maxSize) {
+            const oldestKey = map.keys().next().value;
+            URL.revokeObjectURL(map.get(oldestKey));
+            map.delete(oldestKey);
         }
+    },
+    async getObjectURL(fileHandle) {
+        const cached = this._lruGet(this.objectURLs, fileHandle);
+        if (cached) return cached;
         const file = await fileHandle.getFile();
         const url = URL.createObjectURL(file);
-        this.objectURLs.set(fileHandle, url);
-        if (this.objectURLs.size > this.maxCachedURLs) {
-            const oldestKey = this.objectURLs.keys().next().value;
-            const oldestUrl = this.objectURLs.get(oldestKey);
-            URL.revokeObjectURL(oldestUrl);
-            this.objectURLs.delete(oldestKey);
-        }
+        this._lruSet(this.objectURLs, this.maxCachedURLs, fileHandle, url);
         return url;
+    },
+
+    async getThumbURL(fileHandle) {
+        const cached = this._lruGet(this.thumbURLs, fileHandle);
+        if (cached) return cached;
+        const ext = (fileHandle.name.split('.').pop() || '').toLowerCase();
+        if (this.thumbSafeExts.has(ext) && 'createImageBitmap' in window) {
+            try {
+                const file = await fileHandle.getFile();
+
+                if (file.size > 300 * 1024) {
+                    const bitmap = await createImageBitmap(file);
+                    const maxDim = 480;
+                    const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+                    const w = Math.max(1, Math.round(bitmap.width * scale));
+                    const h = Math.max(1, Math.round(bitmap.height * scale));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w; canvas.height = h;
+                    canvas.getContext('2d').drawImage(bitmap, 0, 0, w, h);
+                    if (bitmap.close) bitmap.close();
+                    const thumbBlob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', 0.82));
+                    if (thumbBlob) {
+                        const url = URL.createObjectURL(thumbBlob);
+                        this._lruSet(this.thumbURLs, this.maxCachedThumbs, fileHandle, url);
+                        return url;
+                    }
+                }
+            } catch (e) {
+
+            }
+        }
+        return this.getObjectURL(fileHandle);
     },
     clearObjectURLs() {
         this.objectURLs.forEach(url => URL.revokeObjectURL(url));
         this.objectURLs.clear();
+        this.thumbURLs.forEach(url => URL.revokeObjectURL(url));
+        this.thumbURLs.clear();
     },
     buildGlobalMedia() {
         let allMedia = [];
@@ -252,8 +296,7 @@ const Store = {
         }
         this.globalMedia = allMedia;
     },
-    // Chave estável de favorito: não depende do id gerado a cada varredura (esse é aleatório),
-    // e sim do caminho relativo dentro da pasta de perfil, que tende a se manter entre sincronizações.
+
     favKey(profile, item) {
         return `${profile.rootName}::${profile.name}::${item.path}`;
     },
@@ -281,7 +324,7 @@ const FS = {
         if ((await fileHandle.requestPermission(options)) === 'granted') return true;
         return false;
     },
-    // Deletar exige permissão de escrita, pedida só na hora (a leitura normal continua só 'read').
+
     async requestReadWrite(fileHandle) {
         const options = { mode: 'readwrite' };
         if ((await fileHandle.queryPermission(options)) === 'granted') return true;
@@ -307,7 +350,7 @@ const FS = {
         const profile = { id: crypto.randomUUID(), name: dirHandle.name, rootName: rootName, files: [], photos: 0, videos: 0, sizeBytes: 0, avatarHandle: null, bannerHandle: null };
         const mediaHandles = [];
         const promises = [];
-        // Subpastas são varridas em paralelo (em vez de uma de cada vez) para acelerar árvores profundas.
+
         async function scanFolder(handle, relPath = '') {
             const subPromises = [];
             for await (const entry of handle.values()) {
@@ -317,8 +360,7 @@ const FS = {
                         const itemPath = relPath ? `${relPath}/${entry.name}` : entry.name;
                         promises.push(
                             entry.getFile().then(file => {
-                                // id único por item (nunca reaproveitar o nome do arquivo: ele pode se repetir
-                                // em subpastas diferentes, o que causava miniaturas/mídias trocadas).
+
                                 mediaHandles.push({ id: crypto.randomUUID(), handle: entry, type: type, name: entry.name, path: itemPath, date: file.lastModified, size: file.size });
                                 profile.sizeBytes += file.size;
                                 if (type === 'photo') profile.photos++;
@@ -338,9 +380,6 @@ const FS = {
         mediaHandles.sort((a, b) => b.date - a.date);
         profile.files = mediaHandles;
 
-        // Duplicatas "possíveis": mesmo tamanho em bytes + mesmo tipo, dentro da mesma pasta de perfil
-        // (incluindo suas subpastas). É uma heurística leve (sem ler o conteúdo/hash de cada arquivo),
-        // então pode haver falso positivo raro, mas pega o caso comum (a mesma foto salva duas vezes).
         const sizeTypeGroups = new Map();
         mediaHandles.forEach(m => {
             const key = `${m.size}_${m.type}`;
@@ -382,10 +421,11 @@ const LazyLoader = {
                         }
                         if (handle) {
                             try {
-                                const url = await Store.getObjectURL(handle);
+
+                                const url = el.tagName === 'IMG' ? await Store.getThumbURL(handle) : await Store.getObjectURL(handle);
                                 const onError = () => {
                                     if (el.dataset.context === 'profile' && profileRef) {
-                                        // Avatar/banner quebrado (ex: HEIC escolhido ao acaso) cai no círculo com a inicial do nome.
+
                                         el.parentElement.classList.remove('skeleton');
                                         el.parentElement.innerHTML = `<div class="w-full h-full bg-gradient-to-br from-gray-800 to-gray-900 flex items-center justify-center text-base font-bold text-gray-500">${profileRef.name.charAt(0)}</div>`;
                                     } else if (mediaItem) {
@@ -452,8 +492,6 @@ const ConfirmDialog = {
     }
 };
 
-// Apaga um arquivo de verdade do disco (FileSystemHandle.remove()), sempre atrás de confirmação
-// explícita do usuário, e mantém Store/UI consistentes depois (cache de URL, favoritos, contadores).
 function confirmAndDeleteMedia(profile, item, onDeleted) {
     ConfirmDialog.show(Lang.t('confirmDeleteMsg'), async () => {
         const granted = await FS.requestReadWrite(item.handle);
@@ -474,6 +512,10 @@ function confirmAndDeleteMedia(profile, item, onDeleted) {
         if (Store.objectURLs.has(item.handle)) {
             URL.revokeObjectURL(Store.objectURLs.get(item.handle));
             Store.objectURLs.delete(item.handle);
+        }
+        if (Store.thumbURLs.has(item.handle)) {
+            URL.revokeObjectURL(Store.thumbURLs.get(item.handle));
+            Store.thumbURLs.delete(item.handle);
         }
         const favKey = Store.favKey(profile, item);
         if (Store.favorites.has(favKey)) {
@@ -726,9 +768,6 @@ const UI = {
         if (media.length === 0) { emptyState.classList.remove('hidden'); return; }
         else emptyState.classList.add('hidden');
 
-        // Renderização incremental: só monta os primeiros N itens no DOM de uma vez; o resto entra
-        // em lotes conforme a pessoa rola a página. Em galerias com milhares de arquivos isso evita
-        // criar todos os nós de uma vez só (o carregamento das mídias em si já era adiado pelo LazyLoader).
         this._mediaBatchSize = 60;
         this._mediaRenderIndex = 0;
         if (this._mediaScrollObserver) { this._mediaScrollObserver.disconnect(); this._mediaScrollObserver = null; }
@@ -748,7 +787,7 @@ const UI = {
             el.innerHTML = `<img data-handle-id="${item.id}" data-context="media" class="w-full h-full object-cover lazy-hidden hover:scale-105 transition-transform duration-500 block">`;
         } else {
             const hoverEvents = Store.animatedThumbs ? 'onmouseover="this.play()" onmouseout="this.pause()"' : '';
-            el.innerHTML = `<video data-handle-id="${item.id}" data-context="media" class="w-full h-full object-cover lazy-hidden block ${dynamicClasses}" muted loop ${hoverEvents}></video><div class="absolute top-2 right-2 bg-black/60 p-1.5 rounded-full text-white backdrop-blur-sm z-10 pointer-events-none"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>`;
+            el.innerHTML = `<video data-handle-id="${item.id}" data-context="media" preload="metadata" class="w-full h-full object-cover lazy-hidden block ${dynamicClasses}" muted loop ${hoverEvents}></video><div class="absolute top-2 right-2 bg-black/60 p-1.5 rounded-full text-white backdrop-blur-sm z-10 pointer-events-none"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>`;
         }
         const overlay = document.createElement('div');
         overlay.className = 'absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3 pointer-events-none z-10';
@@ -758,9 +797,7 @@ const UI = {
         const isFav = Store.isFavorite(profile, item);
         const favBtn = document.createElement('button');
         favBtn.className = 'absolute top-2 left-2 z-20 p-1.5 rounded-full bg-black/50 hover:bg-black/70 text-white transition-colors';
-        favBtn.innerHTML = isFav
-            ? `<svg class="w-4 h-4 text-pink-500" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21s-6.716-4.35-9.428-7.062a6 6 0 118.485-8.485L12 6.343l.943-.89a6 6 0 118.485 8.485C18.716 16.65 12 21 12 21z"/></svg>`
-            : `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>`;
+        favBtn.innerHTML = favoriteIconSVG(isFav);
         favBtn.title = isFav ? Lang.t('favRemove') : Lang.t('favAdd');
         favBtn.onclick = async (e) => {
             e.stopPropagation();
@@ -768,9 +805,7 @@ const UI = {
             if (Store.mediaFilter === 'favorite') this.renderMedia();
             else {
                 const nowFav = Store.isFavorite(profile, item);
-                favBtn.innerHTML = nowFav
-                    ? `<svg class="w-4 h-4 text-pink-500" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21s-6.716-4.35-9.428-7.062a6 6 0 118.485-8.485L12 6.343l.943-.89a6 6 0 118.485 8.485C18.716 16.65 12 21 12 21z"/></svg>`
-                    : `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>`;
+                favBtn.innerHTML = favoriteIconSVG(nowFav);
                 favBtn.title = nowFav ? Lang.t('favRemove') : Lang.t('favAdd');
             }
         };
@@ -1087,7 +1122,7 @@ const DiscoverMode = {
             }
             this.els.mediaBox.appendChild(el);
             if (item.profile.avatarHandle) {
-                const avatarUrl = await Store.getObjectURL(item.profile.avatarHandle);
+                const avatarUrl = await Store.getThumbURL(item.profile.avatarHandle);
                 this.els.avatarBox.innerHTML = `<img src="${avatarUrl}" class="w-full h-full object-cover">`;
                 this.els.avatarBox.classList.remove('skeleton');
             } else {
@@ -1104,8 +1139,6 @@ const App = {
     async init() {
         Lang.init(); LazyLoader.init(); Viewer.init(); DiscoverMode.init();
 
-        // Service worker: só deixa o "app shell" (estes próprios arquivos) instalável/offline.
-        // Não intercepta nem armazena os CDNs (Tailwind, Google Fonts) de propósito.
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('sw.js').catch(e => console.error('Falha ao registrar service worker', e));
@@ -1263,8 +1296,6 @@ const App = {
         const dirHandle = await FS.selectDirectory();
         if (!dirHandle) return;
 
-        // isSameEntry() compara a identidade real da pasta (não apenas o nome), então duas pastas
-        // diferentes com o mesmo nome (ex: "Fotos" em discos distintos) não são mais barradas por engano.
         for (const h of Store.rootHandles) {
             try {
                 if (await h.isSameEntry(dirHandle)) {
