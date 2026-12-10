@@ -4,7 +4,7 @@ const i18n = {
         sortMediaNewest: "Newest First", sortMediaOldest: "Oldest First", sortMediaNameAsc: "Name (A-Z)", sortMediaNameDesc: "Name (Z-A)",
         sortMediaSizeDesc: "Largest Size", sortMediaSizeAsc: "Smallest Size", sortMediaRandom: "Random",
         filterAll: "All", filterPhoto: "Photos", filterVideo: "Videos", filterFavorite: "Favorites", filterDuplicate: "Duplicates", btnDiscover: "Discover",
-        dateFrom: "From", dateTo: "To",
+        dateFrom: "From", dateTo: "To", btnFilters: "Filters", filterSortLabel: "Sort by", filterTypeLabel: "Type", filterDateLabel: "Date range", btnClearFilters: "Clear filters",
         splashWelcome: "Welcome to Folder Galery", splashDesc: "Select a main folder on your computer. Each subfolder will be automatically displayed as a gallery with its media.",
         splashBtn: "Select Folder", splashDisclaimer: "Uses the File System Access API. No files are sent to the internet. Everything is processed locally in your browser.",
         splashLoadPrev: "Load {count} saved folder(s)",
@@ -35,7 +35,7 @@ const i18n = {
         sortMediaNewest: "Mais Recentes", sortMediaOldest: "Mais Antigas", sortMediaNameAsc: "Nome (A-Z)", sortMediaNameDesc: "Nome (Z-A)",
         sortMediaSizeDesc: "Maior Tamanho", sortMediaSizeAsc: "Menor Tamanho", sortMediaRandom: "Aleatório",
         filterAll: "Tudo", filterPhoto: "Fotos", filterVideo: "Vídeos", filterFavorite: "Favoritos", filterDuplicate: "Duplicatas", btnDiscover: "Descobrir",
-        dateFrom: "De", dateTo: "Até",
+        dateFrom: "De", dateTo: "Até", btnFilters: "Filtros", filterSortLabel: "Ordenar por", filterTypeLabel: "Tipo", filterDateLabel: "Período", btnClearFilters: "Limpar filtros",
         splashWelcome: "Bem-vindo ao Folder Galery", splashDesc: "Selecione uma pasta principal do seu computador. Cada subpasta será exibida automaticamente como uma galeria com suas mídias.",
         splashBtn: "Selecionar Pasta", splashDisclaimer: "Utiliza a File System Access API. Nenhum arquivo é enviado para a internet. Tudo é processado localmente no seu navegador.",
         splashLoadPrev: "Carregar {count} pasta(s) salva(s)",
@@ -109,6 +109,13 @@ function favoriteIconSVG(isFav) {
     return isFav
         ? `<svg class="w-4 h-4 text-pink-500" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21s-6.716-4.35-9.428-7.062a6 6 0 118.485-8.485L12 6.343l.943-.89a6 6 0 118.485 8.485C18.716 16.65 12 21 12 21z"/></svg>`
         : `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>`;
+}
+
+function syncGridFavoriteIcon(itemId, isFav) {
+    const btn = document.querySelector(`[data-fav-btn="${itemId}"]`);
+    if (!btn) return;
+    btn.innerHTML = favoriteIconSVG(isFav);
+    btn.title = isFav ? Lang.t('favRemove') : Lang.t('favAdd');
 }
 
 function renderUnsupportedPreview(container, filename, url) {
@@ -545,8 +552,11 @@ const UI = {
         mobileSearchInput: document.getElementById('mobile-search-input'),
         sort: document.getElementById('sort-select'),
         mediaSort: document.getElementById('media-sort-select'),
-        filter: document.getElementById('filter-container'),
-        dateFilter: document.getElementById('date-filter-container'),
+        filtersDropdown: document.getElementById('filters-dropdown'),
+        btnFiltersToggle: document.getElementById('btn-filters-toggle'),
+        filtersPanel: document.getElementById('filters-panel'),
+        filtersActiveDot: document.getElementById('filters-active-dot'),
+        btnClearFilters: document.getElementById('btn-clear-filters'),
         dateFrom: document.getElementById('date-filter-from'),
         dateTo: document.getElementById('date-filter-to'),
         btnBack: document.getElementById('btn-back'),
@@ -570,9 +580,7 @@ const UI = {
         this.els.btnMobileSearch.classList.add('hidden');
         this.els.mobileSearchBar.classList.add('hidden');
         this.els.sort.classList.add('hidden');
-        this.els.mediaSort.classList.add('hidden');
-        this.els.filter.classList.add('hidden');
-        this.els.dateFilter.classList.add('hidden');
+        this.els.filtersDropdown.classList.add('hidden');
         this.els.btnBack.classList.add('hidden');
         this.els.btnDiscover.classList.add('hidden');
         this.els.btnAddFolder.classList.add('hidden');
@@ -588,9 +596,8 @@ const UI = {
         this.els.search.classList.remove('hidden');
         this.els.btnMobileSearch.classList.remove('hidden');
         this.els.sort.classList.remove('hidden');
-        this.els.mediaSort.classList.add('hidden');
-        this.els.filter.classList.add('hidden');
-        this.els.dateFilter.classList.add('hidden');
+        this.els.filtersDropdown.classList.add('hidden');
+        this.closeFiltersPanel();
         this.els.btnBack.classList.add('hidden');
         this.els.btnDiscover.classList.remove('hidden');
         this.els.btnAddFolder.classList.remove('hidden');
@@ -613,11 +620,9 @@ const UI = {
         this.els.btnMobileSearch.classList.add('hidden');
         this.els.mobileSearchBar.classList.add('hidden');
         this.els.sort.classList.add('hidden');
-        this.els.mediaSort.classList.remove('hidden');
-        this.els.filter.classList.remove('hidden');
-        this.els.filter.classList.add('flex');
-        this.els.dateFilter.classList.remove('hidden');
-        this.els.dateFilter.classList.add('flex');
+        this.els.filtersDropdown.classList.remove('hidden');
+        this.closeFiltersPanel();
+        this.updateFiltersIndicator();
         this.els.btnBack.classList.remove('hidden');
         this.els.btnDiscover.classList.add('hidden');
         this.els.btnAddFolder.classList.add('hidden');
@@ -746,6 +751,7 @@ const UI = {
     renderMedia() {
         const profile = Store.currentProfile;
         if (!profile) return;
+        this.updateFiltersIndicator();
         let media = [...profile.files];
         if (Store.mediaSortMode === 'date-desc') media.sort((a, b) => b.date - a.date);
         else if (Store.mediaSortMode === 'date-asc') media.sort((a, b) => a.date - b.date);
@@ -797,6 +803,7 @@ const UI = {
         const isFav = Store.isFavorite(profile, item);
         const favBtn = document.createElement('button');
         favBtn.className = 'absolute top-2 left-2 z-20 p-1.5 rounded-full bg-black/50 hover:bg-black/70 text-white transition-colors';
+        favBtn.dataset.favBtn = item.id;
         favBtn.innerHTML = favoriteIconSVG(isFav);
         favBtn.title = isFav ? Lang.t('favRemove') : Lang.t('favAdd');
         favBtn.onclick = async (e) => {
@@ -865,6 +872,19 @@ const UI = {
             this._mediaScrollObserver.observe(sentinel);
         }
     },
+    openFiltersPanel() {
+        this.els.filtersPanel.classList.remove('hidden');
+    },
+    closeFiltersPanel() {
+        this.els.filtersPanel.classList.add('hidden');
+    },
+    toggleFiltersPanel() {
+        this.els.filtersPanel.classList.contains('hidden') ? this.openFiltersPanel() : this.closeFiltersPanel();
+    },
+    updateFiltersIndicator() {
+        const active = Store.mediaFilter !== 'all' || !!Store.dateFrom || !!Store.dateTo;
+        this.els.filtersActiveDot.classList.toggle('hidden', !active);
+    },
     toggleSettings(show) {
         if (show) {
             this.els.settingsModal.classList.remove('hidden');
@@ -903,7 +923,17 @@ const Viewer = {
             const media = Store.filteredMedia[this.currentIndex];
             if (!media) return;
             await Store.toggleFavorite(Store.currentProfile, media);
-            this.updateFavoriteIcon();
+            const nowFav = Store.isFavorite(Store.currentProfile, media);
+            if (Store.mediaFilter === 'favorite' && !nowFav) {
+                Store.filteredMedia.splice(this.currentIndex, 1);
+                if (Store.filteredMedia.length === 0) { this.close(); UI.renderMedia(); return; }
+                if (this.currentIndex >= Store.filteredMedia.length) this.currentIndex = Store.filteredMedia.length - 1;
+                this.renderCurrent();
+                UI.renderMedia();
+            } else {
+                this.updateFavoriteIcon();
+                syncGridFavoriteIcon(media.id, nowFav);
+            }
         });
         this.els.btnSlideshow.addEventListener('click', (e) => { e.stopPropagation(); this.toggleSlideshow(); });
         this.els.btnDelete.addEventListener('click', (e) => {
@@ -1203,6 +1233,27 @@ const App = {
         UI.els.dateTo.addEventListener('change', (e) => {
             Store.dateTo = e.target.value ? new Date(e.target.value + 'T23:59:59').getTime() : null;
             UI.renderMedia();
+        });
+
+        UI.els.btnFiltersToggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            UI.toggleFiltersPanel();
+        });
+        UI.els.filtersPanel.addEventListener('click', (e) => e.stopPropagation());
+        document.addEventListener('click', () => UI.closeFiltersPanel());
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') UI.closeFiltersPanel(); });
+        UI.els.btnClearFilters.addEventListener('click', () => {
+            Store.mediaFilter = 'all';
+            Store.dateFrom = null;
+            Store.dateTo = null;
+            UI.els.dateFrom.value = '';
+            UI.els.dateTo.value = '';
+            document.querySelectorAll('.filter-btn').forEach(b => {
+                b.classList.remove('bg-white/10');
+                if (b.dataset.filter === 'all') b.classList.add('bg-white/10');
+            });
+            UI.renderMedia();
+            UI.closeFiltersPanel();
         });
 
         ConfirmDialog.init();
