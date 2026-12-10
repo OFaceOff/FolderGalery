@@ -3,7 +3,8 @@ const i18n = {
         searchPlaceholder: "Search...", sortName: "Name (A-Z)", sortPhotos: "Most Photos", sortVideos: "Most Videos", sortTotal: "Most Files",
         sortMediaNewest: "Newest First", sortMediaOldest: "Oldest First", sortMediaNameAsc: "Name (A-Z)", sortMediaNameDesc: "Name (Z-A)",
         sortMediaSizeDesc: "Largest Size", sortMediaSizeAsc: "Smallest Size", sortMediaRandom: "Random",
-        filterAll: "All", filterPhoto: "Photos", filterVideo: "Videos", btnDiscover: "Discover",
+        filterAll: "All", filterPhoto: "Photos", filterVideo: "Videos", filterFavorite: "Favorites", filterDuplicate: "Duplicates", btnDiscover: "Discover",
+        dateFrom: "From", dateTo: "To",
         splashWelcome: "Welcome to Folder Galery", splashDesc: "Select a main folder on your computer. Each subfolder will be automatically displayed as a gallery with its media.",
         splashBtn: "Select Folder", splashDisclaimer: "Uses the File System Access API. No files are sent to the internet. Everything is processed locally in your browser.",
         splashLoadPrev: "Load {count} saved folder(s)",
@@ -12,6 +13,7 @@ const i18n = {
         emptyMedia: "No media found.", discoverMode: "Discover Mode", discoverProfile: "View full folder gallery",
         errBrowser: "Browser incompatible with folder reading.", errNoFolders: "No valid folders found.", errFS: "Failed to read the file system.",
         errNoMedia: "No media found in folders.", errLoad: "Error loading media.", msgAnalyzing: "Analyzing: {name}",
+        msgAnalyzingProgress: "Analyzing ({current}/{total}): {name}",
         cardMedia: "{total} media", cardPhotos: "{photos} photos", cardVideos: "{videos} videos",
         tooltipSync: "Sync/Reload folder", tooltipSettings: "Settings", tooltipAddFolder: "Add a new root folder",
         settingsTitle: "Settings", settingsLang: "Language", langAuto: "Automatic (Browser)",
@@ -19,13 +21,21 @@ const i18n = {
         settingsAnim: "Animated Thumbnails", settingsAnimHint: "Warning: Turning this on may cause lag on older PCs when scrolling with many videos.",
         settingsConnected: "Connected Folders",
         settingsDisconnect: "Clear All Data", settingsDisconnectHint: "This will make the system forget the connected folders. No files will be deleted from your PC.",
-        msgSyncSuccess: "Folders synchronized successfully!", errPerm: "Permission denied for some folders.", msgFolderAdded: "Folder added successfully!"
+        msgSyncSuccess: "Folders synchronized successfully!", errPerm: "Permission denied for some folders.", msgFolderAdded: "Folder added successfully!",
+        msgFolderDuplicate: "Folder already added!", errSomeFoldersFailed: "{count} folder(s) could not be read (permission denied or removed).",
+        errUnsupportedPreview: "Preview not supported for this format (e.g. HEIC).", btnDownloadOriginal: "Download original file",
+        favAdd: "Add to favorites", favRemove: "Remove from favorites",
+        btnCancel: "Cancel", btnConfirmDelete: "Delete", btnDelete: "Delete file",
+        confirmDeleteMsg: "Do you really want to delete this file? It will be deleted from your computer.",
+        errDeletePermission: "Permission denied to delete this file.", errDeleteFailed: "Could not delete the file.",
+        msgFileDeleted: "File deleted."
     },
     pt: {
         searchPlaceholder: "Pesquisar...", sortName: "Nome (A-Z)", sortPhotos: "Mais Fotos", sortVideos: "Mais Vídeos", sortTotal: "Mais Arquivos",
         sortMediaNewest: "Mais Recentes", sortMediaOldest: "Mais Antigas", sortMediaNameAsc: "Nome (A-Z)", sortMediaNameDesc: "Nome (Z-A)",
         sortMediaSizeDesc: "Maior Tamanho", sortMediaSizeAsc: "Menor Tamanho", sortMediaRandom: "Aleatório",
-        filterAll: "Tudo", filterPhoto: "Fotos", filterVideo: "Vídeos", btnDiscover: "Descobrir",
+        filterAll: "Tudo", filterPhoto: "Fotos", filterVideo: "Vídeos", filterFavorite: "Favoritos", filterDuplicate: "Duplicatas", btnDiscover: "Descobrir",
+        dateFrom: "De", dateTo: "Até",
         splashWelcome: "Bem-vindo ao Folder Galery", splashDesc: "Selecione uma pasta principal do seu computador. Cada subpasta será exibida automaticamente como uma galeria com suas mídias.",
         splashBtn: "Selecionar Pasta", splashDisclaimer: "Utiliza a File System Access API. Nenhum arquivo é enviado para a internet. Tudo é processado localmente no seu navegador.",
         splashLoadPrev: "Carregar {count} pasta(s) salva(s)",
@@ -34,6 +44,7 @@ const i18n = {
         emptyMedia: "Nenhuma mídia encontrada.", discoverMode: "Modo Descobrir", discoverProfile: "Ver galeria completa da pasta",
         errBrowser: "Navegador incompatível com leitura de pastas.", errNoFolders: "Nenhuma pasta válida encontrada.", errFS: "Falha ao ler o sistema de arquivos.",
         errNoMedia: "Nenhuma mídia encontrada nas pastas.", errLoad: "Erro ao carregar mídia.", msgAnalyzing: "Analisando: {name}",
+        msgAnalyzingProgress: "Analisando ({current}/{total}): {name}",
         cardMedia: "{total} mídias", cardPhotos: "{photos} fotos", cardVideos: "{videos} vídeos",
         tooltipSync: "Sincronizar/Recarregar pastas", tooltipSettings: "Configurações", tooltipAddFolder: "Adicionar uma nova pasta raiz",
         settingsTitle: "Configurações", settingsLang: "Idioma", langAuto: "Automático (Navegador)",
@@ -41,7 +52,14 @@ const i18n = {
         settingsAnim: "Miniaturas Animadas", settingsAnimHint: "Aviso: Ligar isso pode causar lentidão em PCs antigos ao rolar a página com muitos vídeos.",
         settingsConnected: "Pastas Conectadas",
         settingsDisconnect: "Limpar Todos os Dados", settingsDisconnectHint: "Isso fará o sistema esquecer as pastas atuais. Nenhum arquivo será apagado do seu PC.",
-        msgSyncSuccess: "Pastas sincronizadas com sucesso!", errPerm: "Permissão negada para algumas pastas.", msgFolderAdded: "Pasta adicionada com sucesso!"
+        msgSyncSuccess: "Pastas sincronizadas com sucesso!", errPerm: "Permissão negada para algumas pastas.", msgFolderAdded: "Pasta adicionada com sucesso!",
+        msgFolderDuplicate: "Pasta já adicionada!", errSomeFoldersFailed: "{count} pasta(s) não puderam ser lidas (permissão negada ou removida).",
+        errUnsupportedPreview: "Pré-visualização não suportada para este formato (ex: HEIC).", btnDownloadOriginal: "Baixar arquivo original",
+        favAdd: "Adicionar aos favoritos", favRemove: "Remover dos favoritos",
+        btnCancel: "Cancelar", btnConfirmDelete: "Deletar", btnDelete: "Deletar arquivo",
+        confirmDeleteMsg: "Você quer realmente deletar esse arquivo? Ele será deletado do seu computador.",
+        errDeletePermission: "Permissão negada para deletar esse arquivo.", errDeleteFailed: "Não foi possível deletar o arquivo.",
+        msgFileDeleted: "Arquivo deletado."
     }
 };
 
@@ -87,19 +105,40 @@ function showNotif(msg) {
     setTimeout(() => { notif.classList.add('translate-x-full'); setTimeout(() => notif.remove(), 300); }, 3000);
 }
 
+// Placeholder mostrado quando o navegador não consegue renderizar o arquivo (ex: fotos HEIC/HEIF de iPhone,
+// que o Chrome reconhece mas não decodifica nativamente). Ainda oferece um link para baixar o arquivo original.
+function renderUnsupportedPreview(container, filename, url) {
+    container.innerHTML = `
+        <div class="flex flex-col items-center justify-center gap-2 text-gray-400 p-6 text-center h-full w-full">
+            <svg class="w-10 h-10 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                    d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l2.414 2.414a1 1 0 00.707.293H19a2 2 0 012 2v11a2 2 0 01-2 2z">
+                </path>
+            </svg>
+            <span class="text-xs line-clamp-1">${filename}</span>
+            <span class="text-[11px] text-gray-500">${Lang.t('errUnsupportedPreview')}</span>
+            <a href="${url}" download="${filename}" class="text-xs text-accent hover:underline">${Lang.t('btnDownloadOriginal')}</a>
+        </div>`;
+}
+
 const DB = {
     dbName: 'FolderGaleryDB',
     storeName: 'handles',
+    favStoreName: 'favorites',
     async getDB() {
         return new Promise((resolve, reject) => {
-            const request = indexedDB.open(this.dbName, 2);
+            const request = indexedDB.open(this.dbName, 3);
             request.onupgradeneeded = (e) => {
-                if (!e.target.result.objectStoreNames.contains(this.storeName)) {
-                    e.target.result.createObjectStore(this.storeName);
+                const db = e.target.result;
+                if (!db.objectStoreNames.contains(this.storeName)) {
+                    db.createObjectStore(this.storeName);
+                }
+                if (!db.objectStoreNames.contains(this.favStoreName)) {
+                    db.createObjectStore(this.favStoreName);
                 }
             };
             request.onsuccess = () => resolve(request.result);
-            request.onerror = () => reject(request.error);
+            request.onerror = () => { console.error('Erro ao abrir IndexedDB', request.error); reject(request.error); };
         });
     },
     async saveHandles(handles) {
@@ -142,11 +181,29 @@ const DB = {
             tx.oncomplete = () => resolve();
             tx.onerror = () => reject(tx.error);
         });
+    },
+    async getFavorites() {
+        const db = await this.getDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(this.favStoreName, 'readonly');
+            const req = tx.objectStore(this.favStoreName).get('keys');
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => { console.error('Erro ao carregar favoritos', req.error); reject(req.error); };
+        });
+    },
+    async saveFavorites(favArray) {
+        const db = await this.getDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(this.favStoreName, 'readwrite');
+            tx.objectStore(this.favStoreName).put(favArray, 'keys');
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => { console.error('Erro ao salvar favoritos', tx.error); reject(tx.error); };
+        });
     }
 };
 
 const Config = {
-    photoExts: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'avif'],
+    photoExts: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'avif', 'heic', 'heif'],
     videoExts: ['mp4', 'webm', 'mov', 'mkv', 'avi', 'm4v'],
     isFileSupported(filename) {
         const ext = filename.split('.').pop().toLowerCase();
@@ -158,12 +215,28 @@ const Config = {
 
 const Store = {
     rootHandles: [], profiles: [], currentProfile: null, mediaFilter: 'all', sortMode: 'name', mediaSortMode: 'date-desc', searchTerm: '',
-    objectURLs: new Map(), globalMedia: [], animatedThumbs: false, displayMode: 'grouped',
+    // Chave do cache: o PRÓPRIO handle do arquivo (identidade do objeto), nunca o nome.
+    // Nomes de arquivo se repetem com frequência entre pastas/subpastas (ex: IMG_0001.jpg),
+    // então usar o nome como chave fazia o app mostrar a mídia errada (bug corrigido).
+    objectURLs: new Map(), maxCachedURLs: 400, globalMedia: [], animatedThumbs: false, displayMode: 'grouped',
+    favorites: new Set(),
     async getObjectURL(fileHandle) {
-        if (this.objectURLs.has(fileHandle.name)) return this.objectURLs.get(fileHandle.name);
+        if (this.objectURLs.has(fileHandle)) {
+            const url = this.objectURLs.get(fileHandle);
+            // Reinsere para marcar como "usado recentemente" (ordem de iteração do Map = ordem de inserção).
+            this.objectURLs.delete(fileHandle);
+            this.objectURLs.set(fileHandle, url);
+            return url;
+        }
         const file = await fileHandle.getFile();
         const url = URL.createObjectURL(file);
-        this.objectURLs.set(fileHandle.name, url);
+        this.objectURLs.set(fileHandle, url);
+        if (this.objectURLs.size > this.maxCachedURLs) {
+            const oldestKey = this.objectURLs.keys().next().value;
+            const oldestUrl = this.objectURLs.get(oldestKey);
+            URL.revokeObjectURL(oldestUrl);
+            this.objectURLs.delete(oldestKey);
+        }
         return url;
     },
     clearObjectURLs() {
@@ -178,6 +251,20 @@ const Store = {
             [allMedia[i], allMedia[j]] = [allMedia[j], allMedia[i]];
         }
         this.globalMedia = allMedia;
+    },
+    // Chave estável de favorito: não depende do id gerado a cada varredura (esse é aleatório),
+    // e sim do caminho relativo dentro da pasta de perfil, que tende a se manter entre sincronizações.
+    favKey(profile, item) {
+        return `${profile.rootName}::${profile.name}::${item.path}`;
+    },
+    isFavorite(profile, item) {
+        return this.favorites.has(this.favKey(profile, item));
+    },
+    async toggleFavorite(profile, item) {
+        const key = this.favKey(profile, item);
+        if (this.favorites.has(key)) this.favorites.delete(key);
+        else this.favorites.add(key);
+        try { await DB.saveFavorites([...this.favorites]); } catch (e) { console.error('Erro ao salvar favorito', e); }
     }
 };
 
@@ -194,14 +281,25 @@ const FS = {
         if ((await fileHandle.requestPermission(options)) === 'granted') return true;
         return false;
     },
+    // Deletar exige permissão de escrita, pedida só na hora (a leitura normal continua só 'read').
+    async requestReadWrite(fileHandle) {
+        const options = { mode: 'readwrite' };
+        if ((await fileHandle.queryPermission(options)) === 'granted') return true;
+        if ((await fileHandle.requestPermission(options)) === 'granted') return true;
+        return false;
+    },
     async analyzeProfiles(rootHandle, progressCallback) {
         const profiles = [];
+        const dirEntries = [];
         for await (const entry of rootHandle.values()) {
-            if (entry.kind === 'directory') {
-                progressCallback(Lang.t('msgAnalyzing', { name: entry.name }));
-                const profile = await this.readProfileFolder(entry, rootHandle.name);
-                if (profile.files.length > 0) profiles.push(profile);
-            }
+            if (entry.kind === 'directory') dirEntries.push(entry);
+        }
+        let i = 0;
+        for (const entry of dirEntries) {
+            i++;
+            progressCallback(Lang.t('msgAnalyzingProgress', { current: i, total: dirEntries.length, name: entry.name }));
+            const profile = await this.readProfileFolder(entry, rootHandle.name);
+            if (profile.files.length > 0) profiles.push(profile);
         }
         return profiles;
     },
@@ -209,29 +307,50 @@ const FS = {
         const profile = { id: crypto.randomUUID(), name: dirHandle.name, rootName: rootName, files: [], photos: 0, videos: 0, sizeBytes: 0, avatarHandle: null, bannerHandle: null };
         const mediaHandles = [];
         const promises = [];
-        async function scanFolder(handle) {
+        // Subpastas são varridas em paralelo (em vez de uma de cada vez) para acelerar árvores profundas.
+        async function scanFolder(handle, relPath = '') {
+            const subPromises = [];
             for await (const entry of handle.values()) {
                 if (entry.kind === 'file') {
                     const type = Config.isFileSupported(entry.name);
                     if (type) {
+                        const itemPath = relPath ? `${relPath}/${entry.name}` : entry.name;
                         promises.push(
                             entry.getFile().then(file => {
-                                mediaHandles.push({ handle: entry, type: type, name: entry.name, date: file.lastModified, size: file.size });
+                                // id único por item (nunca reaproveitar o nome do arquivo: ele pode se repetir
+                                // em subpastas diferentes, o que causava miniaturas/mídias trocadas).
+                                mediaHandles.push({ id: crypto.randomUUID(), handle: entry, type: type, name: entry.name, path: itemPath, date: file.lastModified, size: file.size });
                                 profile.sizeBytes += file.size;
                                 if (type === 'photo') profile.photos++;
                                 if (type === 'video') profile.videos++;
-                            }).catch(() => { })
+                            }).catch((e) => { console.error('Erro ao ler arquivo', entry.name, e); })
                         );
                     }
                 } else if (entry.kind === 'directory') {
-                    try { await scanFolder(entry); } catch (e) { }
+                    const subPath = relPath ? `${relPath}/${entry.name}` : entry.name;
+                    subPromises.push(scanFolder(entry, subPath).catch((e) => { console.error('Erro ao ler subpasta', entry.name, e); }));
                 }
             }
+            await Promise.all(subPromises);
         }
         await scanFolder(dirHandle);
         await Promise.all(promises);
         mediaHandles.sort((a, b) => b.date - a.date);
         profile.files = mediaHandles;
+
+        // Duplicatas "possíveis": mesmo tamanho em bytes + mesmo tipo, dentro da mesma pasta de perfil
+        // (incluindo suas subpastas). É uma heurística leve (sem ler o conteúdo/hash de cada arquivo),
+        // então pode haver falso positivo raro, mas pega o caso comum (a mesma foto salva duas vezes).
+        const sizeTypeGroups = new Map();
+        mediaHandles.forEach(m => {
+            const key = `${m.size}_${m.type}`;
+            if (!sizeTypeGroups.has(key)) sizeTypeGroups.set(key, []);
+            sizeTypeGroups.get(key).push(m.id);
+        });
+        profile.duplicateIds = new Set();
+        for (const ids of sizeTypeGroups.values()) {
+            if (ids.length > 1) ids.forEach(id => profile.duplicateIds.add(id));
+        }
         const photoHandles = mediaHandles.filter(m => m.type === 'photo').map(m => m.handle);
         if (photoHandles.length > 0) {
             const r1 = Math.floor(Math.random() * photoHandles.length);
@@ -253,25 +372,37 @@ const LazyLoader = {
                     const el = entry.target;
                     obs.unobserve(el);
                     if (el.dataset.handleId) {
-                        let handle;
+                        let handle, mediaItem, profileRef;
                         if (el.dataset.context === 'profile') {
-                            const p = Store.profiles.find(p => p.id === el.dataset.profileId);
-                            if (p) handle = el.dataset.type === 'avatar' ? p.avatarHandle : p.bannerHandle;
+                            profileRef = Store.profiles.find(p => p.id === el.dataset.profileId);
+                            if (profileRef) handle = el.dataset.type === 'avatar' ? profileRef.avatarHandle : profileRef.bannerHandle;
                         } else {
-                            const media = Store.currentProfile.files.find(f => f.handle.name === el.dataset.handleId);
-                            if (media) handle = media.handle;
+                            mediaItem = Store.currentProfile.files.find(f => f.id === el.dataset.handleId);
+                            if (mediaItem) handle = mediaItem.handle;
                         }
                         if (handle) {
                             try {
                                 const url = await Store.getObjectURL(handle);
+                                const onError = () => {
+                                    if (el.dataset.context === 'profile' && profileRef) {
+                                        // Avatar/banner quebrado (ex: HEIC escolhido ao acaso) cai no círculo com a inicial do nome.
+                                        el.parentElement.classList.remove('skeleton');
+                                        el.parentElement.innerHTML = `<div class="w-full h-full bg-gradient-to-br from-gray-800 to-gray-900 flex items-center justify-center text-base font-bold text-gray-500">${profileRef.name.charAt(0)}</div>`;
+                                    } else if (mediaItem) {
+                                        el.parentElement.classList.remove('skeleton');
+                                        renderUnsupportedPreview(el.parentElement, mediaItem.name, url);
+                                    }
+                                };
                                 if (el.tagName === 'IMG') {
+                                    el.onerror = onError;
                                     el.src = url;
                                     el.onload = () => { el.classList.remove('lazy-hidden'); el.classList.add('lazy-loaded'); el.parentElement.classList.remove('skeleton'); };
                                 } else {
+                                    el.onerror = onError;
                                     el.src = url;
                                     el.onloadeddata = () => { el.classList.remove('lazy-hidden'); el.classList.add('lazy-loaded'); el.parentElement.classList.remove('skeleton'); };
                                 }
-                            } catch (e) { }
+                            } catch (e) { console.error('Erro ao carregar mídia', e); }
                         }
                     }
                 }
@@ -280,6 +411,81 @@ const LazyLoader = {
     },
     observe(element) { if (this.observer) this.observer.observe(element); }
 };
+
+const ConfirmDialog = {
+    els: {
+        modal: document.getElementById('confirm-modal'),
+        message: document.getElementById('confirm-modal-message'),
+        btnOk: document.getElementById('confirm-modal-ok'),
+        btnCancel: document.getElementById('confirm-modal-cancel')
+    },
+    onConfirm: null,
+    init() {
+        this.els.btnCancel.addEventListener('click', () => this.hide());
+        this.els.btnOk.addEventListener('click', () => {
+            const cb = this.onConfirm;
+            this.onConfirm = null;
+            this.hide();
+            if (cb) cb();
+        });
+        this.els.modal.addEventListener('click', (e) => { if (e.target === this.els.modal) this.hide(); });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !this.els.modal.classList.contains('hidden')) this.hide();
+        });
+    },
+    show(message, onConfirm) {
+        this.els.message.textContent = message;
+        this.onConfirm = onConfirm;
+        this.els.modal.classList.remove('hidden');
+        this.els.modal.classList.add('flex');
+        void this.els.modal.offsetWidth;
+        this.els.modal.classList.remove('opacity-0');
+        this.els.modal.querySelector('div').classList.remove('scale-95');
+    },
+    hide() {
+        this.els.modal.classList.add('opacity-0');
+        this.els.modal.querySelector('div').classList.add('scale-95');
+        setTimeout(() => {
+            this.els.modal.classList.add('hidden');
+            this.els.modal.classList.remove('flex');
+        }, 300);
+    }
+};
+
+// Apaga um arquivo de verdade do disco (FileSystemHandle.remove()), sempre atrás de confirmação
+// explícita do usuário, e mantém Store/UI consistentes depois (cache de URL, favoritos, contadores).
+function confirmAndDeleteMedia(profile, item, onDeleted) {
+    ConfirmDialog.show(Lang.t('confirmDeleteMsg'), async () => {
+        const granted = await FS.requestReadWrite(item.handle);
+        if (!granted) { showNotif(Lang.t('errDeletePermission')); return; }
+        try {
+            await item.handle.remove();
+        } catch (e) {
+            console.error('Erro ao deletar arquivo', item.name, e);
+            showNotif(Lang.t('errDeleteFailed'));
+            return;
+        }
+        const idx = profile.files.findIndex(f => f.id === item.id);
+        if (idx !== -1) profile.files.splice(idx, 1);
+        if (item.type === 'photo') profile.photos = Math.max(0, profile.photos - 1);
+        else profile.videos = Math.max(0, profile.videos - 1);
+        profile.sizeBytes = Math.max(0, profile.sizeBytes - item.size);
+        if (profile.duplicateIds) profile.duplicateIds.delete(item.id);
+        if (Store.objectURLs.has(item.handle)) {
+            URL.revokeObjectURL(Store.objectURLs.get(item.handle));
+            Store.objectURLs.delete(item.handle);
+        }
+        const favKey = Store.favKey(profile, item);
+        if (Store.favorites.has(favKey)) {
+            Store.favorites.delete(favKey);
+            DB.saveFavorites([...Store.favorites]).catch(e => console.error('Erro ao atualizar favoritos', e));
+        }
+        if (profile.avatarHandle === item.handle) profile.avatarHandle = null;
+        if (profile.bannerHandle === item.handle) profile.bannerHandle = null;
+        showNotif(Lang.t('msgFileDeleted'));
+        if (onDeleted) onDeleted();
+    });
+}
 
 const UI = {
     els: {
@@ -292,9 +498,15 @@ const UI = {
         mediaContainer: document.getElementById('media-container'),
         search: document.getElementById('search-container'),
         searchInput: document.getElementById('search-input'),
+        btnMobileSearch: document.getElementById('btn-mobile-search'),
+        mobileSearchBar: document.getElementById('mobile-search-bar'),
+        mobileSearchInput: document.getElementById('mobile-search-input'),
         sort: document.getElementById('sort-select'),
         mediaSort: document.getElementById('media-sort-select'),
         filter: document.getElementById('filter-container'),
+        dateFilter: document.getElementById('date-filter-container'),
+        dateFrom: document.getElementById('date-filter-from'),
+        dateTo: document.getElementById('date-filter-to'),
         btnBack: document.getElementById('btn-back'),
         btnDiscover: document.getElementById('btn-discover'),
         btnAddFolder: document.getElementById('btn-add-folder-header'),
@@ -313,9 +525,12 @@ const UI = {
         this.els.loading.classList.add('flex');
         this.els.loadingText.textContent = text;
         this.els.search.classList.add('hidden');
+        this.els.btnMobileSearch.classList.add('hidden');
+        this.els.mobileSearchBar.classList.add('hidden');
         this.els.sort.classList.add('hidden');
         this.els.mediaSort.classList.add('hidden');
         this.els.filter.classList.add('hidden');
+        this.els.dateFilter.classList.add('hidden');
         this.els.btnBack.classList.add('hidden');
         this.els.btnDiscover.classList.add('hidden');
         this.els.btnAddFolder.classList.add('hidden');
@@ -329,9 +544,11 @@ const UI = {
         this.els.splash.classList.add('hidden');
         this.els.home.classList.remove('hidden');
         this.els.search.classList.remove('hidden');
+        this.els.btnMobileSearch.classList.remove('hidden');
         this.els.sort.classList.remove('hidden');
         this.els.mediaSort.classList.add('hidden');
         this.els.filter.classList.add('hidden');
+        this.els.dateFilter.classList.add('hidden');
         this.els.btnBack.classList.add('hidden');
         this.els.btnDiscover.classList.remove('hidden');
         this.els.btnAddFolder.classList.remove('hidden');
@@ -343,14 +560,22 @@ const UI = {
         Store.currentProfile = profile;
         Store.mediaFilter = 'all';
         Store.mediaSortMode = 'date-desc';
+        Store.dateFrom = null;
+        Store.dateTo = null;
+        this.els.dateFrom.value = '';
+        this.els.dateTo.value = '';
         document.getElementById('media-sort-select').value = 'date-desc';
         this.els.home.classList.add('hidden');
         this.els.gallery.classList.remove('hidden');
         this.els.search.classList.add('hidden');
+        this.els.btnMobileSearch.classList.add('hidden');
+        this.els.mobileSearchBar.classList.add('hidden');
         this.els.sort.classList.add('hidden');
         this.els.mediaSort.classList.remove('hidden');
         this.els.filter.classList.remove('hidden');
         this.els.filter.classList.add('flex');
+        this.els.dateFilter.classList.remove('hidden');
+        this.els.dateFilter.classList.add('flex');
         this.els.btnBack.classList.remove('hidden');
         this.els.btnDiscover.classList.add('hidden');
         this.els.btnAddFolder.classList.add('hidden');
@@ -490,6 +715,10 @@ const UI = {
 
         if (Store.mediaFilter === 'photo') media = media.filter(m => m.type === 'photo');
         if (Store.mediaFilter === 'video') media = media.filter(m => m.type === 'video');
+        if (Store.mediaFilter === 'favorite') media = media.filter(m => Store.isFavorite(profile, m));
+        if (Store.mediaFilter === 'duplicate') media = media.filter(m => profile.duplicateIds && profile.duplicateIds.has(m.id));
+        if (Store.dateFrom) media = media.filter(m => m.date >= Store.dateFrom);
+        if (Store.dateTo) media = media.filter(m => m.date <= Store.dateTo);
 
         Store.filteredMedia = media;
         this.els.mediaContainer.innerHTML = '';
@@ -497,41 +726,109 @@ const UI = {
         if (media.length === 0) { emptyState.classList.remove('hidden'); return; }
         else emptyState.classList.add('hidden');
 
-        const fragment = document.createDocumentFragment();
-        media.forEach((item, index) => {
-            const el = document.createElement('div');
-            el.className = 'masonry-item rounded-xl overflow-hidden bg-panel skeleton relative group cursor-pointer shadow-md';
-            el.onclick = () => Viewer.open(index);
+        // Renderização incremental: só monta os primeiros N itens no DOM de uma vez; o resto entra
+        // em lotes conforme a pessoa rola a página. Em galerias com milhares de arquivos isso evita
+        // criar todos os nós de uma vez só (o carregamento das mídias em si já era adiado pelo LazyLoader).
+        this._mediaBatchSize = 60;
+        this._mediaRenderIndex = 0;
+        if (this._mediaScrollObserver) { this._mediaScrollObserver.disconnect(); this._mediaScrollObserver = null; }
+        this._renderMediaBatch(profile);
+    },
+    _renderMediaItem(profile, item, index) {
+        const el = document.createElement('div');
+        el.className = 'masonry-item rounded-xl overflow-hidden bg-panel skeleton relative group cursor-pointer shadow-md';
+        el.onclick = () => Viewer.open(index);
 
-            const randomHeights = ['h-48', 'h-64', 'h-72'];
-            const fakeHeight = randomHeights[index % randomHeights.length];
-            el.classList.add(fakeHeight);
-            const dynamicClasses = Store.animatedThumbs ? 'hover:scale-105 transition-transform duration-500' : '';
+        const randomHeights = ['h-48', 'h-64', 'h-72'];
+        const fakeHeight = randomHeights[index % randomHeights.length];
+        el.classList.add(fakeHeight);
+        const dynamicClasses = Store.animatedThumbs ? 'hover:scale-105 transition-transform duration-500' : '';
 
-            if (item.type === 'photo') {
-                el.innerHTML = `<img data-handle-id="${item.handle.name}" data-context="media" class="w-full h-full object-cover lazy-hidden hover:scale-105 transition-transform duration-500 block">`;
-            } else {
-                const hoverEvents = Store.animatedThumbs ? 'onmouseover="this.play()" onmouseout="this.pause()"' : '';
-                el.innerHTML = `<video data-handle-id="${item.handle.name}" data-context="media" class="w-full h-full object-cover lazy-hidden block ${dynamicClasses}" muted loop ${hoverEvents}></video><div class="absolute top-2 right-2 bg-black/60 p-1.5 rounded-full text-white backdrop-blur-sm z-10 pointer-events-none"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>`;
+        if (item.type === 'photo') {
+            el.innerHTML = `<img data-handle-id="${item.id}" data-context="media" class="w-full h-full object-cover lazy-hidden hover:scale-105 transition-transform duration-500 block">`;
+        } else {
+            const hoverEvents = Store.animatedThumbs ? 'onmouseover="this.play()" onmouseout="this.pause()"' : '';
+            el.innerHTML = `<video data-handle-id="${item.id}" data-context="media" class="w-full h-full object-cover lazy-hidden block ${dynamicClasses}" muted loop ${hoverEvents}></video><div class="absolute top-2 right-2 bg-black/60 p-1.5 rounded-full text-white backdrop-blur-sm z-10 pointer-events-none"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>`;
+        }
+        const overlay = document.createElement('div');
+        overlay.className = 'absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3 pointer-events-none z-10';
+        overlay.innerHTML = `<span class="text-sm font-medium truncate text-white/90 drop-shadow-md">${item.name}</span>`;
+        el.appendChild(overlay);
+
+        const isFav = Store.isFavorite(profile, item);
+        const favBtn = document.createElement('button');
+        favBtn.className = 'absolute top-2 left-2 z-20 p-1.5 rounded-full bg-black/50 hover:bg-black/70 text-white transition-colors';
+        favBtn.innerHTML = isFav
+            ? `<svg class="w-4 h-4 text-pink-500" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21s-6.716-4.35-9.428-7.062a6 6 0 118.485-8.485L12 6.343l.943-.89a6 6 0 118.485 8.485C18.716 16.65 12 21 12 21z"/></svg>`
+            : `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>`;
+        favBtn.title = isFav ? Lang.t('favRemove') : Lang.t('favAdd');
+        favBtn.onclick = async (e) => {
+            e.stopPropagation();
+            await Store.toggleFavorite(profile, item);
+            if (Store.mediaFilter === 'favorite') this.renderMedia();
+            else {
+                const nowFav = Store.isFavorite(profile, item);
+                favBtn.innerHTML = nowFav
+                    ? `<svg class="w-4 h-4 text-pink-500" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21s-6.716-4.35-9.428-7.062a6 6 0 118.485-8.485L12 6.343l.943-.89a6 6 0 118.485 8.485C18.716 16.65 12 21 12 21z"/></svg>`
+                    : `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>`;
+                favBtn.title = nowFav ? Lang.t('favRemove') : Lang.t('favAdd');
             }
-            const overlay = document.createElement('div');
-            overlay.className = 'absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3 pointer-events-none z-10';
-            overlay.innerHTML = `<span class="text-sm font-medium truncate text-white/90 drop-shadow-md">${item.name}</span>`;
-            el.appendChild(overlay);
-            fragment.appendChild(el);
+        };
+        el.appendChild(favBtn);
 
-            const mediaTag = el.querySelector('img, video');
-            const resetHeight = () => {
-                el.classList.remove(...randomHeights);
-                el.classList.add('h-auto');
-                mediaTag.classList.remove('h-full', 'object-cover');
-                mediaTag.classList.add('h-auto');
-            };
-            if (item.type === 'photo') mediaTag.onload = resetHeight;
-            else mediaTag.onloadeddata = resetHeight;
-            LazyLoader.observe(mediaTag);
-        });
+        const delBtn = document.createElement('button');
+        delBtn.className = 'absolute bottom-2 right-2 z-20 p-1.5 rounded-full bg-black/50 hover:bg-red-500/80 text-white transition-colors';
+        delBtn.title = Lang.t('btnDelete');
+        delBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>`;
+        delBtn.onclick = (e) => {
+            e.stopPropagation();
+            confirmAndDeleteMedia(profile, item, () => this.renderMedia());
+        };
+        el.appendChild(delBtn);
+
+        const mediaTag = el.querySelector('img, video');
+        const resetHeight = () => {
+            el.classList.remove(...randomHeights);
+            el.classList.add('h-auto');
+            mediaTag.classList.remove('h-full', 'object-cover');
+            mediaTag.classList.add('h-auto');
+        };
+        if (item.type === 'photo') mediaTag.onload = resetHeight;
+        else mediaTag.onloadeddata = resetHeight;
+        LazyLoader.observe(mediaTag);
+        return el;
+    },
+    _renderMediaBatch(profile) {
+        const media = Store.filteredMedia;
+        const start = this._mediaRenderIndex;
+        const end = Math.min(start + this._mediaBatchSize, media.length);
+        const fragment = document.createDocumentFragment();
+        for (let index = start; index < end; index++) {
+            fragment.appendChild(this._renderMediaItem(profile, media[index], index));
+        }
         this.els.mediaContainer.appendChild(fragment);
+        this._mediaRenderIndex = end;
+
+        const oldSentinel = document.getElementById('media-scroll-sentinel');
+        if (oldSentinel) oldSentinel.remove();
+
+        if (end < media.length) {
+            const sentinel = document.createElement('div');
+            sentinel.id = 'media-scroll-sentinel';
+            sentinel.style.cssText = 'height:1px;width:100%;';
+            this.els.mediaContainer.appendChild(sentinel);
+            if (!this._mediaScrollObserver) {
+                this._mediaScrollObserver = new IntersectionObserver((entries) => {
+                    entries.forEach(e => {
+                        if (e.isIntersecting) {
+                            this._mediaScrollObserver.unobserve(e.target);
+                            this._renderMediaBatch(profile);
+                        }
+                    });
+                }, { rootMargin: '800px 0px' });
+            }
+            this._mediaScrollObserver.observe(sentinel);
+        }
     },
     toggleSettings(show) {
         if (show) {
@@ -553,16 +850,41 @@ const UI = {
 
 const Viewer = {
     currentIndex: 0, isOpen: false, scale: 1, posX: 0, posY: 0, isDragging: false, startX: 0, startY: 0,
+    slideshowActive: false, slideshowInterval: null,
     els: {
         container: document.getElementById('viewer'), mediaBox: document.getElementById('viewer-media-container'),
         counter: document.getElementById('viewer-counter'), btnClose: document.getElementById('viewer-close'),
         btnPrev: document.getElementById('viewer-prev'), btnNext: document.getElementById('viewer-next'),
+        btnFavorite: document.getElementById('viewer-favorite'), btnSlideshow: document.getElementById('viewer-slideshow'),
+        btnDelete: document.getElementById('viewer-delete'),
         areaLeft: document.getElementById('viewer-area-left'), areaRight: document.getElementById('viewer-area-right')
     },
     init() {
         this.els.btnClose.addEventListener('click', () => this.close());
         this.els.btnPrev.addEventListener('click', (e) => { e.stopPropagation(); this.prev(); });
         this.els.btnNext.addEventListener('click', (e) => { e.stopPropagation(); this.next(); });
+        this.els.btnFavorite.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            const media = Store.filteredMedia[this.currentIndex];
+            if (!media) return;
+            await Store.toggleFavorite(Store.currentProfile, media);
+            this.updateFavoriteIcon();
+        });
+        this.els.btnSlideshow.addEventListener('click', (e) => { e.stopPropagation(); this.toggleSlideshow(); });
+        this.els.btnDelete.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const profile = Store.currentProfile;
+            const media = Store.filteredMedia[this.currentIndex];
+            if (!profile || !media) return;
+            this.stopSlideshow();
+            confirmAndDeleteMedia(profile, media, () => {
+                Store.filteredMedia.splice(this.currentIndex, 1);
+                if (Store.filteredMedia.length === 0) { this.close(); UI.renderMedia(); return; }
+                if (this.currentIndex >= Store.filteredMedia.length) this.currentIndex = Store.filteredMedia.length - 1;
+                this.renderCurrent();
+                UI.renderMedia();
+            });
+        });
         this.els.areaLeft.addEventListener('click', () => this.prev());
         this.els.areaRight.addEventListener('click', () => this.next());
         this.els.container.addEventListener('click', (e) => { if (e.target === this.els.container || e.target === this.els.mediaBox) this.close(); });
@@ -603,6 +925,7 @@ const Viewer = {
     },
     close() {
         this.isOpen = false;
+        this.stopSlideshow();
         this.els.container.classList.remove('active');
         setTimeout(() => {
             this.els.container.classList.add('hidden');
@@ -611,7 +934,28 @@ const Viewer = {
         }, 300);
     },
     prev() { if (this.currentIndex > 0) { this.currentIndex--; this.renderCurrent(); } },
-    next() { if (this.currentIndex < Store.filteredMedia.length - 1) { this.currentIndex++; this.renderCurrent(); } },
+    next() {
+        if (this.currentIndex < Store.filteredMedia.length - 1) { this.currentIndex++; this.renderCurrent(); }
+        else if (this.slideshowActive) { this.currentIndex = 0; this.renderCurrent(); }
+    },
+    updateFavoriteIcon() {
+        const media = Store.filteredMedia[this.currentIndex];
+        const isFav = media && Store.isFavorite(Store.currentProfile, media);
+        this.els.btnFavorite.classList.toggle('text-pink-500', !!isFav);
+        this.els.btnFavorite.querySelector('path').setAttribute('fill', isFav ? 'currentColor' : 'none');
+    },
+    toggleSlideshow() {
+        if (this.slideshowActive) { this.stopSlideshow(); return; }
+        this.slideshowActive = true;
+        this.els.btnSlideshow.classList.add('bg-accent');
+        this.slideshowInterval = setInterval(() => this.next(), 4000);
+    },
+    stopSlideshow() {
+        if (!this.slideshowActive) return;
+        this.slideshowActive = false;
+        this.els.btnSlideshow.classList.remove('bg-accent');
+        clearInterval(this.slideshowInterval);
+    },
     zoom(delta) {
         this.scale += delta;
         if (this.scale < 1) { this.scale = 1; this.posX = 0; this.posY = 0; }
@@ -627,6 +971,7 @@ const Viewer = {
         if (!media) return;
         this.scale = 1; this.posX = 0; this.posY = 0;
         this.els.counter.textContent = `${this.currentIndex + 1} / ${Store.filteredMedia.length}`;
+        this.updateFavoriteIcon();
         this.els.mediaBox.innerHTML = `<div class="w-10 h-10 border-4 border-white/30 border-t-white rounded-full animate-spin"></div>`;
         try {
             const url = await Store.getObjectURL(media.handle);
@@ -634,6 +979,7 @@ const Viewer = {
             let el;
             if (media.type === 'photo') {
                 el = document.createElement('img');
+                el.onerror = () => renderUnsupportedPreview(this.els.mediaBox, media.name, url);
                 el.src = url;
                 el.className = 'max-w-full max-h-full object-contain viewer-content shadow-2xl';
                 el.draggable = false;
@@ -646,7 +992,7 @@ const Viewer = {
             this.els.mediaBox.appendChild(el);
             this.els.btnPrev.style.display = this.currentIndex === 0 ? 'none' : 'block';
             this.els.btnNext.style.display = this.currentIndex === Store.filteredMedia.length - 1 ? 'none' : 'block';
-        } catch (e) { this.els.mediaBox.innerHTML = `<div class="text-red-400">${Lang.t('errLoad')}</div>`; }
+        } catch (e) { console.error('Erro ao abrir mídia no viewer', e); this.els.mediaBox.innerHTML = `<div class="text-red-400">${Lang.t('errLoad')}</div>`; }
     }
 };
 
@@ -734,7 +1080,7 @@ const DiscoverMode = {
             this.els.bgMap.style.backgroundImage = `url('${url}')`;
             let el;
             if (item.file.type === 'photo') {
-                el = document.createElement('img'); el.src = url; el.className = 'w-full h-full object-contain pointer-events-none drop-shadow-2xl';
+                el = document.createElement('img'); el.onerror = () => renderUnsupportedPreview(this.els.mediaBox, item.file.name, url); el.src = url; el.className = 'w-full h-full object-contain pointer-events-none drop-shadow-2xl';
             } else {
                 el = document.createElement('video'); el.src = url; el.loop = true; el.autoplay = true; el.muted = this.isMuted; el.playsInline = true; el.className = 'w-full h-full object-contain pointer-events-none drop-shadow-2xl';
                 this.els.btnVolume.classList.remove('hidden');
@@ -750,13 +1096,21 @@ const DiscoverMode = {
             }
             this.els.btnPrev.style.display = this.currentIndex === 0 ? 'none' : 'block';
             this.els.btnNext.style.display = this.currentIndex === Store.globalMedia.length - 1 ? 'none' : 'block';
-        } catch (e) { this.els.mediaBox.innerHTML = `<div class="text-red-400">${Lang.t('errLoad')}</div>`; }
+        } catch (e) { console.error('Erro ao abrir mídia no Discover Mode', e); this.els.mediaBox.innerHTML = `<div class="text-red-400">${Lang.t('errLoad')}</div>`; }
     }
 };
 
 const App = {
     async init() {
         Lang.init(); LazyLoader.init(); Viewer.init(); DiscoverMode.init();
+
+        // Service worker: só deixa o "app shell" (estes próprios arquivos) instalável/offline.
+        // Não intercepta nem armazena os CDNs (Tailwind, Google Fonts) de propósito.
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js').catch(e => console.error('Falha ao registrar service worker', e));
+            });
+        }
 
         const savedAnim = localStorage.getItem('fg_animated_thumbs');
         if (savedAnim !== null) {
@@ -788,6 +1142,15 @@ const App = {
 
         document.getElementById('brand-logo').addEventListener('click', () => { if (Store.profiles.length > 0) UI.showHome(); });
         UI.els.searchInput.addEventListener('input', (e) => { Store.searchTerm = e.target.value; UI.renderProfiles(); });
+        UI.els.btnMobileSearch.addEventListener('click', () => {
+            UI.els.mobileSearchBar.classList.toggle('hidden');
+            if (!UI.els.mobileSearchBar.classList.contains('hidden')) UI.els.mobileSearchInput.focus();
+        });
+        UI.els.mobileSearchInput.addEventListener('input', (e) => {
+            Store.searchTerm = e.target.value;
+            UI.els.searchInput.value = e.target.value;
+            UI.renderProfiles();
+        });
         UI.els.sort.addEventListener('change', (e) => { Store.sortMode = e.target.value; UI.renderProfiles(); });
         UI.els.mediaSort.addEventListener('change', (e) => { Store.mediaSortMode = e.target.value; UI.renderMedia(); });
 
@@ -799,6 +1162,17 @@ const App = {
                 UI.renderMedia();
             });
         });
+
+        UI.els.dateFrom.addEventListener('change', (e) => {
+            Store.dateFrom = e.target.value ? new Date(e.target.value + 'T00:00:00').getTime() : null;
+            UI.renderMedia();
+        });
+        UI.els.dateTo.addEventListener('change', (e) => {
+            Store.dateTo = e.target.value ? new Date(e.target.value + 'T23:59:59').getTime() : null;
+            UI.renderMedia();
+        });
+
+        ConfirmDialog.init();
 
         window.addEventListener('scroll', () => {
             if (window.scrollY > 300) UI.els.btnTop.classList.remove('opacity-0', 'pointer-events-none');
@@ -837,7 +1211,12 @@ const App = {
                 document.getElementById('btn-splash-load').classList.remove('hidden');
                 document.getElementById('splash-load-text').textContent = Lang.t('splashLoadPrev', { count: handles.length });
             }
-        } catch (e) { }
+        } catch (e) { console.error('Erro ao carregar pastas salvas', e); }
+
+        try {
+            const favs = await DB.getFavorites();
+            Store.favorites = new Set(favs);
+        } catch (e) { console.error('Erro ao carregar favoritos salvos', e); }
     },
 
     updateSettingsFolderList() {
@@ -884,9 +1263,15 @@ const App = {
         const dirHandle = await FS.selectDirectory();
         if (!dirHandle) return;
 
-        if (Store.rootHandles.some(h => h.name === dirHandle.name)) {
-            showNotif("Pasta já adicionada!");
-            return;
+        // isSameEntry() compara a identidade real da pasta (não apenas o nome), então duas pastas
+        // diferentes com o mesmo nome (ex: "Fotos" em discos distintos) não são mais barradas por engano.
+        for (const h of Store.rootHandles) {
+            try {
+                if (await h.isSameEntry(dirHandle)) {
+                    showNotif(Lang.t('msgFolderDuplicate'));
+                    return;
+                }
+            } catch (e) { console.error('Erro ao comparar pastas', e); }
         }
 
         Store.rootHandles.push(dirHandle);
@@ -909,20 +1294,23 @@ const App = {
 
         try {
             let validHandles = [];
+            let failedCount = 0;
             for (const handle of Store.rootHandles) {
                 try {
                     const hasPerm = await FS.verifyPermission(handle);
-                    if (!hasPerm) continue;
+                    if (!hasPerm) { failedCount++; continue; }
                     const subProfiles = await FS.analyzeProfiles(handle, (msg) => {
                         UI.els.loadingText.textContent = `${handle.name}: ${msg}`;
                     });
                     Store.profiles = Store.profiles.concat(subProfiles);
                     validHandles.push(handle);
-                } catch (e) { }
+                } catch (e) { console.error('Erro ao processar pasta', handle.name, e); failedCount++; }
             }
 
             Store.rootHandles = validHandles;
             await DB.saveHandles(Store.rootHandles);
+
+            if (failedCount > 0) showNotif(Lang.t('errSomeFoldersFailed', { count: failedCount }));
 
             if (Store.profiles.length > 0) {
                 UI.showHome();
@@ -933,6 +1321,7 @@ const App = {
                 UI.els.splash.classList.remove('hidden');
             }
         } catch (error) {
+            console.error('Erro geral ao processar pastas', error);
             showNotif(Lang.t('errFS'));
             UI.els.loading.classList.add('hidden');
             UI.els.splash.classList.remove('hidden');

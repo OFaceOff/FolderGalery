@@ -9,6 +9,10 @@
     <link rel="icon" type="image/svg+xml"
         href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23a855f7'><path d='M4 6a2 2 0 012-2h5.586a1 1 0 01.707.293l2.414 2.414a1 1 0 00.707.293H18a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2V6z'></path></svg>">
 
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f1014">
+    <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -66,6 +70,15 @@
                     </svg>
                 </div>
 
+                <button id="btn-mobile-search"
+                    class="hidden md:hidden flex-shrink-0 p-2 rounded-full hover:bg-white/10 text-gray-300 hover:text-white transition-colors"
+                    title="Pesquisar">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                </button>
+
                 <select id="sort-select"
                     class="hidden flex-shrink-0 bg-panel border border-white/10 rounded-full px-4 py-2 text-sm focus:outline-none focus:border-accent cursor-pointer">
                     <option value="name" data-i18n="sortName">Nome (A-Z)</option>
@@ -96,6 +109,22 @@
                     <button
                         class="filter-btn px-4 py-1.5 text-xs rounded-full hover:bg-white/5 font-medium whitespace-nowrap"
                         data-filter="video" data-i18n="filterVideo">Vídeos</button>
+                    <button
+                        class="filter-btn px-4 py-1.5 text-xs rounded-full hover:bg-white/5 font-medium whitespace-nowrap"
+                        data-filter="favorite" data-i18n="filterFavorite">Favoritos</button>
+                    <button
+                        class="filter-btn px-4 py-1.5 text-xs rounded-full hover:bg-white/5 font-medium whitespace-nowrap"
+                        data-filter="duplicate" data-i18n="filterDuplicate">Duplicatas</button>
+                </div>
+
+                <div id="date-filter-container"
+                    class="hidden flex-shrink-0 flex items-center gap-1.5 bg-panel border border-white/10 rounded-full pl-3 pr-1 py-1">
+                    <span class="text-[11px] text-gray-500 font-medium" data-i18n="dateFrom">De</span>
+                    <input type="date" id="date-filter-from"
+                        class="bg-transparent border-none text-xs text-gray-200 focus:outline-none w-[108px]">
+                    <span class="text-[11px] text-gray-500 font-medium" data-i18n="dateTo">Até</span>
+                    <input type="date" id="date-filter-to"
+                        class="bg-transparent border-none text-xs text-gray-200 focus:outline-none w-[108px]">
                 </div>
 
                 <button id="btn-discover"
@@ -138,6 +167,17 @@
                             d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
                     </svg>
                 </button>
+            </div>
+        </div>
+        <div id="mobile-search-bar" class="hidden md:hidden bg-darker border-t border-white/5 px-4 py-3">
+            <div class="relative">
+                <input type="text" id="mobile-search-input" data-i18n="searchPlaceholder" placeholder="Pesquisar..."
+                    class="w-full bg-panel border border-white/10 rounded-full px-4 py-2 text-sm focus:outline-none focus:border-accent">
+                <svg class="w-4 h-4 absolute right-4 top-2.5 text-gray-400 pointer-events-none" fill="none"
+                    stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                </svg>
             </div>
         </div>
     </header>
@@ -242,13 +282,41 @@
         <div
             class="absolute top-0 left-0 w-full p-4 flex justify-between items-center z-50 bg-gradient-to-b from-black/80 to-transparent pointer-events-none">
             <div class="text-white/70 text-sm font-medium px-4" id="viewer-counter"></div>
-            <button id="viewer-close"
-                class="p-2 bg-white/10 hover:bg-white/20 rounded-full text-white transition-colors pointer-events-auto">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12">
-                    </path>
-                </svg>
-            </button>
+            <div class="flex items-center gap-2 pointer-events-auto">
+                <button id="viewer-favorite"
+                    class="p-2 bg-white/10 hover:bg-white/20 rounded-full text-white transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z">
+                        </path>
+                    </svg>
+                </button>
+                <button id="viewer-slideshow"
+                    class="p-2 bg-white/10 hover:bg-white/20 rounded-full text-white transition-colors" title="Slideshow">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z">
+                        </path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </button>
+                <button id="viewer-delete"
+                    class="p-2 bg-white/10 hover:bg-red-500/80 rounded-full text-white transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
+                        </path>
+                    </svg>
+                </button>
+                <button id="viewer-close"
+                    class="p-2 bg-white/10 hover:bg-white/20 rounded-full text-white transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12">
+                        </path>
+                    </svg>
+                </button>
+            </div>
         </div>
 
         <button id="viewer-prev"
@@ -427,6 +495,29 @@
                     <p class="text-gray-500 text-[10px] mt-2 text-center" data-i18n="settingsDisconnectHint">Isso fará o
                         sistema esquecer a pasta atual. Nenhum arquivo será apagado do seu PC.</p>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="confirm-modal"
+        class="fixed inset-0 z-[80] hidden items-center justify-center bg-black/60 backdrop-blur-sm opacity-0 transition-opacity duration-300">
+        <div
+            class="bg-panel border border-white/10 rounded-2xl p-6 w-full max-w-sm transform scale-95 transition-transform duration-300 shadow-2xl text-center">
+            <div class="w-12 h-12 mx-auto mb-4 rounded-full bg-red-500/10 flex items-center justify-center text-red-500">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
+                    </path>
+                </svg>
+            </div>
+            <p id="confirm-modal-message" class="text-sm text-gray-300 mb-6"></p>
+            <div class="flex gap-3">
+                <button id="confirm-modal-cancel"
+                    class="flex-1 bg-white/5 hover:bg-white/10 text-white rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors"
+                    data-i18n="btnCancel">Cancelar</button>
+                <button id="confirm-modal-ok"
+                    class="flex-1 bg-red-500 hover:bg-red-600 text-white rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors"
+                    data-i18n="btnConfirmDelete">Deletar</button>
             </div>
         </div>
     </div>
