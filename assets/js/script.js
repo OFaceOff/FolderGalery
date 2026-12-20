@@ -1,3 +1,13 @@
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
+function popHeart(el) {
+    if (prefersReducedMotion || !el || !el.animate) return;
+    el.animate(
+        [{ transform: 'scale(1)' }, { transform: 'scale(1.3)' }, { transform: 'scale(1)' }],
+        { duration: 260, easing: EASE_OUT }
+    );
+}
+
 const i18n = {
     en: {
         searchPlaceholder: "Search...", sortName: "Name (A-Z)", sortPhotos: "Most Photos", sortVideos: "Most Videos", sortTotal: "Most Files",
@@ -440,14 +450,14 @@ const LazyLoader = {
                                         renderUnsupportedPreview(el.parentElement, mediaItem.name, url);
                                     }
                                 };
+                                const reveal = () => { el.classList.remove('lazy-hidden'); el.classList.add('lazy-loaded'); el.parentElement.classList.remove('skeleton'); };
+                                el.onerror = onError;
+                                el.src = url;
                                 if (el.tagName === 'IMG') {
-                                    el.onerror = onError;
-                                    el.src = url;
-                                    el.onload = () => { el.classList.remove('lazy-hidden'); el.classList.add('lazy-loaded'); el.parentElement.classList.remove('skeleton'); };
+                                    el.addEventListener('load', reveal, { once: true });
                                 } else {
-                                    el.onerror = onError;
-                                    el.src = url;
-                                    el.onloadeddata = () => { el.classList.remove('lazy-hidden'); el.classList.add('lazy-loaded'); el.parentElement.classList.remove('skeleton'); };
+                                    el.addEventListener('loadeddata', reveal, { once: true });
+                                    el.addEventListener('loadedmetadata', reveal, { once: true });
                                 }
                             } catch (e) { console.error('Erro ao carregar mídia', e); }
                         }
@@ -555,6 +565,7 @@ const UI = {
         filtersDropdown: document.getElementById('filters-dropdown'),
         btnFiltersToggle: document.getElementById('btn-filters-toggle'),
         filtersPanel: document.getElementById('filters-panel'),
+        filtersChevron: document.getElementById('filters-chevron'),
         filtersActiveDot: document.getElementById('filters-active-dot'),
         btnClearFilters: document.getElementById('btn-clear-filters'),
         dateFrom: document.getElementById('date-filter-from'),
@@ -656,11 +667,11 @@ const UI = {
     },
     createProfileCard(profile) {
         const card = document.createElement('div');
-        card.className = 'bg-panel rounded-2xl overflow-hidden shadow-lg border border-white/5 hover:border-white/20 transition-all hover:-translate-y-1 cursor-pointer group flex flex-col';
+        card.className = 'bg-panel rounded-2xl overflow-hidden shadow-lg border border-white/5 hover:border-white/20 transition-[border-color,transform] hover:-translate-y-1 cursor-pointer group flex flex-col';
         card.onclick = () => this.showGallery(profile);
 
         const bannerHTML = profile.bannerHandle
-            ? `<div class="h-28 w-full skeleton relative overflow-hidden"><img data-context="profile" data-profile-id="${profile.id}" data-type="banner" data-handle-id="banner" class="w-full h-full object-cover lazy-hidden group-hover:scale-105 transition-transform duration-500"><div class="absolute inset-0 bg-gradient-to-t from-panel to-transparent"></div></div>`
+            ? `<div class="h-28 w-full skeleton relative overflow-hidden"><img data-context="profile" data-profile-id="${profile.id}" data-type="banner" data-handle-id="banner" class="w-full h-full object-cover lazy-hidden group-hover:scale-105 transition-transform duration-300"><div class="absolute inset-0 bg-gradient-to-t from-panel to-transparent"></div></div>`
             : `<div class="h-28 w-full bg-gradient-to-br from-indigo-900/50 to-purple-900/50 relative"><div class="absolute inset-0 bg-gradient-to-t from-panel to-transparent"></div></div>`;
         const avatarHTML = profile.avatarHandle
             ? `<div class="w-14 h-14 rounded-full border-[3px] border-panel skeleton absolute -bottom-7 left-4 overflow-hidden z-10 shadow-lg"><img data-context="profile" data-profile-id="${profile.id}" data-type="avatar" data-handle-id="avatar" class="w-full h-full object-cover lazy-hidden"></div>`
@@ -787,10 +798,10 @@ const UI = {
         const randomHeights = ['h-48', 'h-64', 'h-72'];
         const fakeHeight = randomHeights[index % randomHeights.length];
         el.classList.add(fakeHeight);
-        const dynamicClasses = Store.animatedThumbs ? 'hover:scale-105 transition-transform duration-500' : '';
+        const dynamicClasses = Store.animatedThumbs ? 'hover:scale-105 transition-transform duration-300' : '';
 
         if (item.type === 'photo') {
-            el.innerHTML = `<img data-handle-id="${item.id}" data-context="media" class="w-full h-full object-cover lazy-hidden hover:scale-105 transition-transform duration-500 block">`;
+            el.innerHTML = `<img data-handle-id="${item.id}" data-context="media" class="w-full h-full object-cover lazy-hidden hover:scale-105 transition-transform duration-300 block">`;
         } else {
             const hoverEvents = Store.animatedThumbs ? 'onmouseover="this.play()" onmouseout="this.pause()"' : '';
             el.innerHTML = `<video data-handle-id="${item.id}" data-context="media" preload="metadata" class="w-full h-full object-cover lazy-hidden block ${dynamicClasses}" muted loop ${hoverEvents}></video><div class="absolute top-2 right-2 bg-black/60 p-1.5 rounded-full text-white backdrop-blur-sm z-10 pointer-events-none"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>`;
@@ -809,9 +820,10 @@ const UI = {
         favBtn.onclick = async (e) => {
             e.stopPropagation();
             await Store.toggleFavorite(profile, item);
-            if (Store.mediaFilter === 'favorite') this.renderMedia();
+            const nowFav = Store.isFavorite(profile, item);
+            if (nowFav) popHeart(favBtn);
+            if (Store.mediaFilter === 'favorite' && !nowFav) this.renderMedia();
             else {
-                const nowFav = Store.isFavorite(profile, item);
                 favBtn.innerHTML = favoriteIconSVG(nowFav);
                 favBtn.title = nowFav ? Lang.t('favRemove') : Lang.t('favAdd');
             }
@@ -835,8 +847,12 @@ const UI = {
             mediaTag.classList.remove('h-full', 'object-cover');
             mediaTag.classList.add('h-auto');
         };
-        if (item.type === 'photo') mediaTag.onload = resetHeight;
-        else mediaTag.onloadeddata = resetHeight;
+        if (item.type === 'photo') {
+            mediaTag.addEventListener('load', resetHeight, { once: true });
+        } else {
+            mediaTag.addEventListener('loadeddata', resetHeight, { once: true });
+            mediaTag.addEventListener('loadedmetadata', resetHeight, { once: true });
+        }
         LazyLoader.observe(mediaTag);
         return el;
     },
@@ -873,13 +889,20 @@ const UI = {
         }
     },
     openFiltersPanel() {
-        this.els.filtersPanel.classList.remove('hidden');
+        const panel = this.els.filtersPanel;
+        if (!panel.classList.contains('invisible')) return;
+        panel.classList.remove('invisible', 'opacity-0', 'scale-95', 'pointer-events-none');
+        this.els.filtersChevron.classList.add('rotate-180');
     },
     closeFiltersPanel() {
-        this.els.filtersPanel.classList.add('hidden');
+        const panel = this.els.filtersPanel;
+        if (panel.classList.contains('invisible')) return;
+        panel.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
+        this.els.filtersChevron.classList.remove('rotate-180');
+        setTimeout(() => panel.classList.add('invisible'), 200);
     },
     toggleFiltersPanel() {
-        this.els.filtersPanel.classList.contains('hidden') ? this.openFiltersPanel() : this.closeFiltersPanel();
+        this.els.filtersPanel.classList.contains('invisible') ? this.openFiltersPanel() : this.closeFiltersPanel();
     },
     updateFiltersIndicator() {
         const active = Store.mediaFilter !== 'all' || !!Store.dateFrom || !!Store.dateTo;
@@ -924,6 +947,7 @@ const Viewer = {
             if (!media) return;
             await Store.toggleFavorite(Store.currentProfile, media);
             const nowFav = Store.isFavorite(Store.currentProfile, media);
+            if (nowFav) popHeart(this.els.btnFavorite);
             if (Store.mediaFilter === 'favorite' && !nowFav) {
                 Store.filteredMedia.splice(this.currentIndex, 1);
                 if (Store.filteredMedia.length === 0) { this.close(); UI.renderMedia(); return; }
@@ -1141,7 +1165,7 @@ const DiscoverMode = {
             const url = await Store.getObjectURL(item.file.handle);
             this.els.mediaBox.innerHTML = '';
             this.els.mediaBox.classList.remove('scale-95', 'opacity-0');
-            this.els.mediaBox.classList.add('scale-100', 'opacity-100', 'transition-all', 'duration-300');
+            this.els.mediaBox.classList.add('scale-100', 'opacity-100', 'transition-[opacity,transform]', 'duration-300');
             this.els.bgMap.style.backgroundImage = `url('${url}')`;
             let el;
             if (item.file.type === 'photo') {
