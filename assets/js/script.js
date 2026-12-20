@@ -1,7 +1,7 @@
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
 function popHeart(el) {
-    if (prefersReducedMotion || !el || !el.animate) return;
+    if (prefersReducedMotion || Store.perfMode || !el || !el.animate) return;
     el.animate(
         [{ transform: 'scale(1)' }, { transform: 'scale(1.3)' }, { transform: 'scale(1)' }],
         { duration: 260, easing: EASE_OUT }
@@ -29,6 +29,8 @@ const i18n = {
         settingsTitle: "Settings", settingsLang: "Language", langAuto: "Automatic (Browser)",
         settingsLayout: "Home Layout", layoutMixed: "Mix all folders", layoutGrouped: "Separate by root folder",
         settingsAnim: "Animated Thumbnails", settingsAnimHint: "Warning: Turning this on may cause lag on older PCs when scrolling with many videos.",
+        settingsPerfMode: "Reduce lag", settingsPerfModeHint: "Makes the interface more instant: removes animations and transitions, and disables video hover previews. Turn it on if you notice stuttering.",
+        loadingManyFoldersWarning: "Due to the high number of folders being loaded, you may experience stuttering. If that happens, go to Settings and turn on \"Reduce lag\" to help.",
         settingsConnected: "Connected Folders",
         settingsDisconnect: "Clear All Data", settingsDisconnectHint: "This will make the system forget the connected folders. No files will be deleted from your PC.",
         msgSyncSuccess: "Folders synchronized successfully!", errPerm: "Permission denied for some folders.", msgFolderAdded: "Folder added successfully!",
@@ -60,6 +62,8 @@ const i18n = {
         settingsTitle: "Configurações", settingsLang: "Idioma", langAuto: "Automático (Navegador)",
         settingsLayout: "Organização da Tela Inicial", layoutMixed: "Misturar Todas as Pastas", layoutGrouped: "Separar por Pasta Raiz",
         settingsAnim: "Miniaturas Animadas", settingsAnimHint: "Aviso: Ligar isso pode causar lentidão em PCs antigos ao rolar a página com muitos vídeos.",
+        settingsPerfMode: "Reduzir travamentos", settingsPerfModeHint: "Deixa a interface mais instantânea: remove animações e transições, e desativa a prévia dos vídeos ao passar o mouse. Ative se sentir travamentos.",
+        loadingManyFoldersWarning: "Por causa do alto número de pastas sendo carregadas, podem ocorrer travamentos. Se isso acontecer, vá em Configurações e ative a opção \"Reduzir travamentos\" para ajudar.",
         settingsConnected: "Pastas Conectadas",
         settingsDisconnect: "Limpar Todos os Dados", settingsDisconnectHint: "Isso fará o sistema esquecer as pastas atuais. Nenhum arquivo será apagado do seu PC.",
         msgSyncSuccess: "Pastas sincronizadas com sucesso!", errPerm: "Permissão negada para algumas pastas.", msgFolderAdded: "Pasta adicionada com sucesso!",
@@ -236,7 +240,7 @@ const Config = {
 
 const Store = {
     rootHandles: [], profiles: [], currentProfile: null, mediaFilter: 'all', sortMode: 'name', mediaSortMode: 'date-desc', searchTerm: '',
-    objectURLs: new Map(), maxCachedURLs: 400, globalMedia: [], animatedThumbs: false, displayMode: 'grouped',
+    objectURLs: new Map(), maxCachedURLs: 400, globalMedia: [], animatedThumbs: true, perfMode: false, displayMode: 'grouped',
     favorites: new Set(),
 
     thumbURLs: new Map(), maxCachedThumbs: 400,
@@ -348,12 +352,13 @@ const FS = {
         if ((await fileHandle.requestPermission(options)) === 'granted') return true;
         return false;
     },
-    async analyzeProfiles(rootHandle, progressCallback) {
+    async analyzeProfiles(rootHandle, progressCallback, onCount) {
         const profiles = [];
         const dirEntries = [];
         for await (const entry of rootHandle.values()) {
             if (entry.kind === 'directory') dirEntries.push(entry);
         }
+        if (onCount) onCount(dirEntries.length);
         let i = 0;
         for (const entry of dirEntries) {
             i++;
@@ -551,6 +556,7 @@ const UI = {
         splash: document.getElementById('splash-screen'),
         loading: document.getElementById('loading-view'),
         loadingText: document.getElementById('loading-text'),
+        loadingWarning: document.getElementById('loading-warning'),
         home: document.getElementById('home-view'),
         gallery: document.getElementById('gallery-view'),
         profilesContainer: document.getElementById('profiles-container'),
@@ -587,6 +593,7 @@ const UI = {
         this.els.loading.classList.remove('hidden');
         this.els.loading.classList.add('flex');
         this.els.loadingText.textContent = text;
+        this.els.loadingWarning.classList.add('hidden');
         this.els.search.classList.add('hidden');
         this.els.btnMobileSearch.classList.add('hidden');
         this.els.mobileSearchBar.classList.add('hidden');
@@ -597,6 +604,11 @@ const UI = {
         this.els.btnAddFolder.classList.add('hidden');
         this.els.btnReload.classList.add('hidden');
         this.els.btnSettings.classList.add('hidden');
+    },
+    updateLoadingWarning(folderCount) {
+        const show = folderCount >= 8;
+        this.els.loadingWarning.classList.toggle('hidden', !show);
+        if (show) this.els.loadingWarning.textContent = Lang.t('loadingManyFoldersWarning');
     },
     showHome() {
         this.els.loading.classList.add('hidden');
@@ -798,12 +810,13 @@ const UI = {
         const randomHeights = ['h-48', 'h-64', 'h-72'];
         const fakeHeight = randomHeights[index % randomHeights.length];
         el.classList.add(fakeHeight);
-        const dynamicClasses = Store.animatedThumbs ? 'hover:scale-105 transition-transform duration-300' : '';
+        const videoHoverActive = Store.animatedThumbs && !Store.perfMode;
+        const dynamicClasses = videoHoverActive ? 'hover:scale-105 transition-transform duration-300' : '';
 
         if (item.type === 'photo') {
             el.innerHTML = `<img data-handle-id="${item.id}" data-context="media" class="w-full h-full object-cover lazy-hidden hover:scale-105 transition-transform duration-300 block">`;
         } else {
-            const hoverEvents = Store.animatedThumbs ? 'onmouseover="this.play()" onmouseout="this.pause()"' : '';
+            const hoverEvents = videoHoverActive ? 'onmouseover="this.play()" onmouseout="this.pause()"' : '';
             el.innerHTML = `<video data-handle-id="${item.id}" data-context="media" preload="metadata" class="w-full h-full object-cover lazy-hidden block ${dynamicClasses}" muted loop ${hoverEvents}></video><div class="absolute top-2 right-2 bg-black/60 p-1.5 rounded-full text-white backdrop-blur-sm z-10 pointer-events-none"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>`;
         }
         const overlay = document.createElement('div');
@@ -1200,10 +1213,14 @@ const App = {
         }
 
         const savedAnim = localStorage.getItem('fg_animated_thumbs');
-        if (savedAnim !== null) {
-            Store.animatedThumbs = savedAnim === 'true';
-            document.getElementById('anim-toggle').checked = Store.animatedThumbs;
-        }
+        if (savedAnim !== null) Store.animatedThumbs = savedAnim === 'true';
+        document.getElementById('anim-toggle').checked = Store.animatedThumbs;
+
+        const savedPerfMode = localStorage.getItem('fg_perf_mode');
+        if (savedPerfMode !== null) Store.perfMode = savedPerfMode === 'true';
+        document.getElementById('perf-mode-toggle').checked = Store.perfMode;
+        document.documentElement.classList.toggle('perf-mode', Store.perfMode);
+
         const savedDisplay = localStorage.getItem('fg_display_mode');
         if (savedDisplay) {
             Store.displayMode = savedDisplay;
@@ -1307,6 +1324,13 @@ const App = {
             if (Store.currentProfile) UI.renderMedia();
         });
 
+        document.getElementById('perf-mode-toggle').addEventListener('change', (e) => {
+            Store.perfMode = e.target.checked;
+            localStorage.setItem('fg_perf_mode', Store.perfMode);
+            document.documentElement.classList.toggle('perf-mode', Store.perfMode);
+            if (Store.currentProfile) UI.renderMedia();
+        });
+
         document.getElementById('btn-disconnect').addEventListener('click', async () => {
             await DB.clearHandles();
             window.location.reload();
@@ -1401,12 +1425,16 @@ const App = {
         try {
             let validHandles = [];
             let failedCount = 0;
+            let totalFolderCount = 0;
             for (const handle of Store.rootHandles) {
                 try {
                     const hasPerm = await FS.verifyPermission(handle);
                     if (!hasPerm) { failedCount++; continue; }
                     const subProfiles = await FS.analyzeProfiles(handle, (msg) => {
                         UI.els.loadingText.textContent = `${handle.name}: ${msg}`;
+                    }, (count) => {
+                        totalFolderCount += count;
+                        UI.updateLoadingWarning(totalFolderCount);
                     });
                     Store.profiles = Store.profiles.concat(subProfiles);
                     validHandles.push(handle);

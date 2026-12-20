@@ -254,6 +254,7 @@
             <div class="w-12 h-12 border-4 border-accent/30 border-t-accent rounded-full animate-spin mb-4"></div>
             <p id="loading-text" class="text-gray-400 text-sm font-medium" data-i18n="loadingText">Analyzing folders...
             </p>
+            <p id="loading-warning" class="hidden text-amber-400/90 text-xs max-w-sm text-center mt-3 px-4"></p>
         </div>
 
         <div id="home-view" class="hidden">
@@ -500,7 +501,7 @@
                             Animadas</label>
                         <div
                             class="relative inline-block w-10 align-middle select-none transition duration-200 ease-in">
-                            <input type="checkbox" name="toggle" id="anim-toggle"
+                            <input type="checkbox" name="toggle" id="anim-toggle" checked
                                 class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer transition-transform duration-300 z-10 top-0 left-0" />
                             <label for="anim-toggle"
                                 class="toggle-label block overflow-hidden h-5 rounded-full cursor-pointer transition-colors duration-300"></label>
@@ -508,6 +509,23 @@
                     </div>
                     <p class="text-[10px] text-gray-500" data-i18n="settingsAnimHint">Aviso: Ligar isso pode causar
                         lentidão em PCs antigos ao rolar a página com muitos vídeos.</p>
+                </div>
+
+                <div class="border-t border-white/10 pt-4">
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="text-sm font-medium text-gray-300" data-i18n="settingsPerfMode">Reduzir
+                            travamentos</label>
+                        <div
+                            class="relative inline-block w-10 align-middle select-none transition duration-200 ease-in">
+                            <input type="checkbox" name="toggle" id="perf-mode-toggle"
+                                class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer transition-transform duration-300 z-10 top-0 left-0" />
+                            <label for="perf-mode-toggle"
+                                class="toggle-label block overflow-hidden h-5 rounded-full cursor-pointer transition-colors duration-300"></label>
+                        </div>
+                    </div>
+                    <p class="text-[10px] text-gray-500" data-i18n="settingsPerfModeHint">Deixa a interface mais
+                        instantânea: remove animações, transições e desativa a prévia dos vídeos ao passar o mouse.
+                        Ative se sentir travamentos.</p>
                 </div>
 
                 <div class="pt-4 border-t border-white/10">
