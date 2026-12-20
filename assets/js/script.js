@@ -1294,11 +1294,9 @@ const App = {
             const animBlock = document.getElementById('anim-toggle-block');
             if (Store.perfMode) {
                 animToggle.checked = false;
-                animToggle.disabled = true;
                 animBlock.classList.add('opacity-50', 'pointer-events-none');
             } else {
                 animToggle.checked = Store.animatedThumbs;
-                animToggle.disabled = false;
                 animBlock.classList.remove('opacity-50', 'pointer-events-none');
             }
         };
