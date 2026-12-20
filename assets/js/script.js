@@ -32,13 +32,14 @@ const i18n = {
         settingsPerfMode: "Reduce lag", settingsPerfModeHint: "Makes the interface more instant: removes animations and transitions, and disables video hover previews. Turn it on if you notice stuttering.",
         loadingManyFoldersWarning: "Due to the high number of folders being loaded, you may experience stuttering. If that happens, go to Settings and turn on \"Reduce lag\" to help.",
         settingsConnected: "Connected Folders",
-        settingsDisconnect: "Clear All Data", settingsDisconnectHint: "This will make the system forget the connected folders. No files will be deleted from your PC.",
+        settingsDisconnect: "Clear All Data", settingsDisconnectHint: "Resets the app completely: connected folders, favorites and settings are forgotten, and the browser cache is cleared. No files are deleted from your PC. Useful if the app is misbehaving after an update.",
         msgSyncSuccess: "Folders synchronized successfully!", errPerm: "Permission denied for some folders.", msgFolderAdded: "Folder added successfully!",
         msgFolderDuplicate: "Folder already added!", errSomeFoldersFailed: "{count} folder(s) could not be read (permission denied or removed).",
         errUnsupportedPreview: "Preview not supported for this format (e.g. HEIC).", btnDownloadOriginal: "Download original file",
         favAdd: "Add to favorites", favRemove: "Remove from favorites",
         btnCancel: "Cancel", btnConfirmDelete: "Delete", btnDelete: "Delete file",
         confirmDeleteMsg: "Do you really want to delete this file? It will be deleted from your computer.",
+        confirmClearAllMsg: "This will erase connected folders, favorites, settings and the browser cache. No files on your PC will be touched. Continue?",
         errDeletePermission: "Permission denied to delete this file.", errDeleteFailed: "Could not delete the file.",
         msgFileDeleted: "File deleted."
     },
@@ -65,13 +66,14 @@ const i18n = {
         settingsPerfMode: "Reduzir travamentos", settingsPerfModeHint: "Deixa a interface mais instantânea: remove animações e transições, e desativa a prévia dos vídeos ao passar o mouse. Ative se sentir travamentos.",
         loadingManyFoldersWarning: "Por causa do alto número de pastas sendo carregadas, podem ocorrer travamentos. Se isso acontecer, vá em Configurações e ative a opção \"Reduzir travamentos\" para ajudar.",
         settingsConnected: "Pastas Conectadas",
-        settingsDisconnect: "Limpar Todos os Dados", settingsDisconnectHint: "Isso fará o sistema esquecer as pastas atuais. Nenhum arquivo será apagado do seu PC.",
+        settingsDisconnect: "Limpar Todos os Dados", settingsDisconnectHint: "Reseta o app por completo: pastas conectadas, favoritos e configurações são esquecidos, e o cache do navegador é limpo. Nenhum arquivo é apagado do seu PC. Útil se o app estiver se comportando mal depois de uma atualização.",
         msgSyncSuccess: "Pastas sincronizadas com sucesso!", errPerm: "Permissão negada para algumas pastas.", msgFolderAdded: "Pasta adicionada com sucesso!",
         msgFolderDuplicate: "Pasta já adicionada!", errSomeFoldersFailed: "{count} pasta(s) não puderam ser lidas (permissão negada ou removida).",
         errUnsupportedPreview: "Pré-visualização não suportada para este formato (ex: HEIC).", btnDownloadOriginal: "Baixar arquivo original",
         favAdd: "Adicionar aos favoritos", favRemove: "Remover dos favoritos",
         btnCancel: "Cancelar", btnConfirmDelete: "Deletar", btnDelete: "Deletar arquivo",
         confirmDeleteMsg: "Você quer realmente deletar esse arquivo? Ele será deletado do seu computador.",
+        confirmClearAllMsg: "Isso vai apagar pastas conectadas, favoritos, configurações e o cache do navegador. Nenhum arquivo do seu PC será tocado. Continuar?",
         errDeletePermission: "Permissão negada para deletar esse arquivo.", errDeleteFailed: "Não foi possível deletar o arquivo.",
         msgFileDeleted: "Arquivo deletado."
     }
@@ -227,6 +229,19 @@ const DB = {
                 }
             };
             reqArray.onerror = () => reject(tx.error);
+        });
+    },
+    async clearAll() {
+        try {
+            const db = await this.getDB();
+            db.close();
+        } catch (e) { }
+        this._dbPromise = null;
+        return new Promise((resolve) => {
+            const req = indexedDB.deleteDatabase(this.dbName);
+            req.onsuccess = () => resolve();
+            req.onerror = () => resolve();
+            req.onblocked = () => resolve();
         });
     },
     async clearHandles() {
@@ -1268,12 +1283,26 @@ const App = {
 
         const savedAnim = localStorage.getItem('fg_animated_thumbs');
         if (savedAnim !== null) Store.animatedThumbs = savedAnim === 'true';
-        document.getElementById('anim-toggle').checked = Store.animatedThumbs;
 
         const savedPerfMode = localStorage.getItem('fg_perf_mode');
         if (savedPerfMode !== null) Store.perfMode = savedPerfMode === 'true';
         document.getElementById('perf-mode-toggle').checked = Store.perfMode;
         document.documentElement.classList.toggle('perf-mode', Store.perfMode);
+
+        const syncAnimToggleVisual = () => {
+            const animToggle = document.getElementById('anim-toggle');
+            const animBlock = document.getElementById('anim-toggle-block');
+            if (Store.perfMode) {
+                animToggle.checked = false;
+                animToggle.disabled = true;
+                animBlock.classList.add('opacity-50', 'pointer-events-none');
+            } else {
+                animToggle.checked = Store.animatedThumbs;
+                animToggle.disabled = false;
+                animBlock.classList.remove('opacity-50', 'pointer-events-none');
+            }
+        };
+        syncAnimToggleVisual();
 
         const savedDisplay = localStorage.getItem('fg_display_mode');
         if (savedDisplay) {
@@ -1382,12 +1411,29 @@ const App = {
             Store.perfMode = e.target.checked;
             localStorage.setItem('fg_perf_mode', Store.perfMode);
             document.documentElement.classList.toggle('perf-mode', Store.perfMode);
+            syncAnimToggleVisual();
             if (Store.currentProfile) UI.renderMedia();
         });
 
-        document.getElementById('btn-disconnect').addEventListener('click', async () => {
-            await DB.clearHandles();
-            window.location.reload();
+        document.getElementById('btn-disconnect').addEventListener('click', () => {
+            ConfirmDialog.show(Lang.t('confirmClearAllMsg'), async () => {
+                try { await DB.clearAll(); } catch (e) { console.error('Erro ao limpar IndexedDB', e); }
+                try { localStorage.clear(); } catch (e) { console.error('Erro ao limpar localStorage', e); }
+                try { sessionStorage.clear(); } catch (e) { }
+                if ('caches' in window) {
+                    try {
+                        const keys = await caches.keys();
+                        await Promise.all(keys.map(k => caches.delete(k)));
+                    } catch (e) { console.error('Erro ao limpar caches', e); }
+                }
+                if ('serviceWorker' in navigator) {
+                    try {
+                        const regs = await navigator.serviceWorker.getRegistrations();
+                        await Promise.all(regs.map(r => r.unregister()));
+                    } catch (e) { console.error('Erro ao remover service worker', e); }
+                }
+                window.location.reload();
+            });
         });
 
         try {
