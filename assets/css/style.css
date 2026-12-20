@@ -47,6 +47,7 @@ body {
     display: inline-block;
     width: 100%;
     position: relative;
+    transition: height 0.28s var(--ease-out);
 }
 
 .profile-grid {

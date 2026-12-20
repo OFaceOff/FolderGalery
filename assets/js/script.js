@@ -150,9 +150,12 @@ const DB = {
     dbName: 'FolderGaleryDB',
     storeName: 'handles',
     favStoreName: 'favorites',
+    dimStoreName: 'dimensions',
+    _dbPromise: null,
     async getDB() {
-        return new Promise((resolve, reject) => {
-            const request = indexedDB.open(this.dbName, 3);
+        if (this._dbPromise) return this._dbPromise;
+        this._dbPromise = new Promise((resolve, reject) => {
+            const request = indexedDB.open(this.dbName, 4);
             request.onupgradeneeded = (e) => {
                 const db = e.target.result;
                 if (!db.objectStoreNames.contains(this.storeName)) {
@@ -161,10 +164,38 @@ const DB = {
                 if (!db.objectStoreNames.contains(this.favStoreName)) {
                     db.createObjectStore(this.favStoreName);
                 }
+                if (!db.objectStoreNames.contains(this.dimStoreName)) {
+                    db.createObjectStore(this.dimStoreName);
+                }
             };
             request.onsuccess = () => resolve(request.result);
-            request.onerror = () => { console.error('Erro ao abrir IndexedDB', request.error); reject(request.error); };
+            request.onerror = () => { console.error('Erro ao abrir IndexedDB', request.error); this._dbPromise = null; reject(request.error); };
         });
+        return this._dbPromise;
+    },
+    async getAllDimensions() {
+        const map = new Map();
+        try {
+            const db = await this.getDB();
+            return await new Promise((resolve) => {
+                const tx = db.transaction(this.dimStoreName, 'readonly');
+                const req = tx.objectStore(this.dimStoreName).openCursor();
+                req.onsuccess = (e) => {
+                    const cursor = e.target.result;
+                    if (cursor) { map.set(cursor.key, cursor.value); cursor.continue(); }
+                    else resolve(map);
+                };
+                req.onerror = () => resolve(map);
+            });
+        } catch (e) { console.error('Erro ao carregar cache de dimensões', e); return map; }
+    },
+    saveDimension(key, ratio) {
+        this.getDB().then(db => {
+            try {
+                const tx = db.transaction(this.dimStoreName, 'readwrite');
+                tx.objectStore(this.dimStoreName).put(ratio, key);
+            } catch (e) { }
+        }).catch(() => {});
     },
     async saveHandles(handles) {
         const db = await this.getDB();
@@ -244,6 +275,18 @@ const Store = {
     favorites: new Set(),
 
     thumbURLs: new Map(), maxCachedThumbs: 400,
+
+    dimCache: new Map(),
+    async loadDimCache() {
+        this.dimCache = await DB.getAllDimensions();
+    },
+    dimKey(profile, item) {
+        return `${profile.rootName}/${profile.name}/${item.path}|${item.size}|${item.date}`;
+    },
+    cacheDimension(key, ratio) {
+        this.dimCache.set(key, ratio);
+        DB.saveDimension(key, ratio);
+    },
 
     thumbSafeExts: new Set(['jpg', 'jpeg', 'png', 'bmp', 'avif']),
     _lruGet(map, key) {
@@ -808,8 +851,13 @@ const UI = {
         el.onclick = () => Viewer.open(index);
 
         const randomHeights = ['h-48', 'h-64', 'h-72'];
-        const fakeHeight = randomHeights[index % randomHeights.length];
-        el.classList.add(fakeHeight);
+        const dimKey = Store.dimKey(profile, item);
+        const cachedRatio = Store.dimCache.get(dimKey);
+        if (cachedRatio) {
+            el.style.aspectRatio = cachedRatio;
+        } else {
+            el.classList.add(randomHeights[index % randomHeights.length]);
+        }
         const videoHoverActive = Store.animatedThumbs && !Store.perfMode;
         const dynamicClasses = videoHoverActive ? 'hover:scale-105 transition-transform duration-300' : '';
 
@@ -854,17 +902,22 @@ const UI = {
         el.appendChild(delBtn);
 
         const mediaTag = el.querySelector('img, video');
-        const resetHeight = () => {
-            el.classList.remove(...randomHeights);
-            el.classList.add('h-auto');
-            mediaTag.classList.remove('h-full', 'object-cover');
-            mediaTag.classList.add('h-auto');
-        };
-        if (item.type === 'photo') {
-            mediaTag.addEventListener('load', resetHeight, { once: true });
-        } else {
-            mediaTag.addEventListener('loadeddata', resetHeight, { once: true });
-            mediaTag.addEventListener('loadedmetadata', resetHeight, { once: true });
+        if (!cachedRatio) {
+            const applyRealRatio = () => {
+                const ratio = item.type === 'photo'
+                    ? (mediaTag.naturalWidth && mediaTag.naturalHeight ? mediaTag.naturalWidth / mediaTag.naturalHeight : null)
+                    : (mediaTag.videoWidth && mediaTag.videoHeight ? mediaTag.videoWidth / mediaTag.videoHeight : null);
+                if (!ratio) return;
+                el.classList.remove(...randomHeights);
+                el.style.aspectRatio = ratio;
+                Store.cacheDimension(dimKey, ratio);
+            };
+            if (item.type === 'photo') {
+                mediaTag.addEventListener('load', applyRealRatio, { once: true });
+            } else {
+                mediaTag.addEventListener('loadeddata', applyRealRatio, { once: true });
+                mediaTag.addEventListener('loadedmetadata', applyRealRatio, { once: true });
+            }
         }
         LazyLoader.observe(mediaTag);
         return el;
@@ -1205,6 +1258,7 @@ const DiscoverMode = {
 const App = {
     async init() {
         Lang.init(); LazyLoader.init(); Viewer.init(); DiscoverMode.init();
+        Store.loadDimCache();
 
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
