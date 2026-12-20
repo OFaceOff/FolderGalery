@@ -640,6 +640,7 @@ const UI = {
         btnReload: document.getElementById('btn-reload'),
         btnSettings: document.getElementById('btn-settings'),
         btnTop: document.getElementById('btn-top'),
+        btnTopIcon: document.getElementById('btn-top-icon'),
         profilesCount: document.getElementById('profiles-count'),
         settingsModal: document.getElementById('settings-modal')
     },
@@ -1065,25 +1066,28 @@ const Viewer = {
             if (e.key === 'ArrowRight') this.next();
         });
         this.els.mediaBox.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom(e.deltaY > 0 ? -0.1 : 0.1); }, { passive: false });
+        const isZoomable = (target) => target.tagName === 'IMG' || target.tagName === 'VIDEO';
         this.els.mediaBox.addEventListener('dblclick', (e) => {
-            if (e.target.tagName !== 'IMG') return;
+            if (!isZoomable(e.target)) return;
             if (this.scale > 1) { this.scale = 1; this.posX = 0; this.posY = 0; } else this.scale = 2;
             this.updateTransform();
         });
-        this.els.mediaBox.addEventListener('mousedown', (e) => {
-            if (this.scale <= 1 || e.target.tagName !== 'IMG') return;
+        this.els.mediaBox.addEventListener('pointerdown', (e) => {
+            if (this.scale <= 1 || !isZoomable(e.target)) return;
             this.isDragging = true;
             this.startX = e.clientX - this.posX;
             this.startY = e.clientY - this.posY;
             this.els.mediaBox.style.cursor = 'grabbing';
+            if (e.target.setPointerCapture) e.target.setPointerCapture(e.pointerId);
         });
-        window.addEventListener('mousemove', (e) => {
+        window.addEventListener('pointermove', (e) => {
             if (!this.isDragging) return;
             this.posX = e.clientX - this.startX;
             this.posY = e.clientY - this.startY;
             this.updateTransform();
         });
-        window.addEventListener('mouseup', () => { this.isDragging = false; this.els.mediaBox.style.cursor = 'move'; });
+        window.addEventListener('pointerup', () => { this.isDragging = false; this.els.mediaBox.style.cursor = 'move'; });
+        window.addEventListener('pointercancel', () => { this.isDragging = false; this.els.mediaBox.style.cursor = 'move'; });
     },
     async open(index) {
         this.currentIndex = index; this.isOpen = true;
@@ -1157,6 +1161,7 @@ const Viewer = {
                 el = document.createElement('video');
                 el.src = url;
                 el.controls = true; el.autoplay = true;
+                el.draggable = false;
                 el.className = 'max-w-full max-h-full object-contain viewer-content shadow-2xl rounded-lg';
             }
             this.els.mediaBox.appendChild(el);
@@ -1380,11 +1385,24 @@ const App = {
 
         ConfirmDialog.init();
 
-        window.addEventListener('scroll', () => {
-            if (window.scrollY > 300) UI.els.btnTop.classList.remove('opacity-0', 'pointer-events-none');
-            else UI.els.btnTop.classList.add('opacity-0', 'pointer-events-none');
+        let scrollBtnGoesUp = true;
+        const updateScrollBtn = () => {
+            const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+            if (scrollable <= 300) {
+                UI.els.btnTop.classList.add('opacity-0', 'pointer-events-none');
+                return;
+            }
+            UI.els.btnTop.classList.remove('opacity-0', 'pointer-events-none');
+            scrollBtnGoesUp = window.scrollY > 300;
+            UI.els.btnTopIcon.classList.toggle('rotate-180', !scrollBtnGoesUp);
+        };
+        window.addEventListener('scroll', updateScrollBtn);
+        window.addEventListener('resize', updateScrollBtn);
+        updateScrollBtn();
+        UI.els.btnTop.addEventListener('click', () => {
+            if (scrollBtnGoesUp) window.scrollTo({ top: 0, behavior: 'smooth' });
+            else window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
         });
-        UI.els.btnTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 
         document.getElementById('lang-select').addEventListener('change', (e) => {
             const val = e.target.value;

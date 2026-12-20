@@ -89,6 +89,7 @@ body {
     transition: transform 0.1s cubic-bezier(0.2, 0, 0, 1);
     will-change: transform;
     cursor: grab;
+    touch-action: none;
 }
 
 .viewer-content:active {
