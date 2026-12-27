@@ -47,8 +47,10 @@ const i18n = {
         pairingCopy: "Copy", pairingCopied: "Link copied!", pairingClose: "Got it",
         remoteConnectedLabel: "Connected to local server", remoteShowQr: "Show QR Code",
         settingsMobileAccess: "Access from Phone (optional)",
-        settingsMobileAccessHint: "Download the project and run the included local server to view your gallery from your phone too, on the same Wi-Fi network. No files leave your network.",
-        settingsMobileAccessDownload: "Download Project"
+        settingsMobileAccessHint: "View your computer folders on your phone, over the same Wi-Fi network. No files leave your network.",
+        settingsMobileAccessDownload: "How it works",
+        promoTitle: "Your gallery on your phone", promoText: "View your computer folders on your phone over the same Wi-Fi, without sending anything to the internet.",
+        promoMore: "How it works", promoLater: "Not now", promoClose: "Close"
     },
     pt: {
         searchPlaceholder: "Pesquisar...", sortName: "Nome (A-Z)", sortPhotos: "Mais Fotos", sortVideos: "Mais Vídeos", sortTotal: "Mais Arquivos",
@@ -88,8 +90,10 @@ const i18n = {
         pairingCopy: "Copiar", pairingCopied: "Link copiado!", pairingClose: "Entendi",
         remoteConnectedLabel: "Conectado ao servidor local", remoteShowQr: "Ver QR Code",
         settingsMobileAccess: "Acessar do Celular (opcional)",
-        settingsMobileAccessHint: "Baixe o projeto e rode o servidor local incluso para ver sua galeria também pelo celular, na mesma rede Wi-Fi. Nenhum arquivo sai da sua rede.",
-        settingsMobileAccessDownload: "Baixar Projeto"
+        settingsMobileAccessHint: "Veja as pastas do seu computador no celular, pela mesma rede Wi-Fi. Nenhum arquivo sai da sua rede.",
+        settingsMobileAccessDownload: "Como funciona",
+        promoTitle: "Sua galeria no celular", promoText: "Veja as pastas do seu computador no celular, pela mesma rede Wi-Fi, sem enviar nada para a internet.",
+        promoMore: "Como funciona", promoLater: "Agora não", promoClose: "Fechar"
     }
 };
 
@@ -298,6 +302,11 @@ const Config = {
     }
 };
 
+function uid() {
+    if (crypto.randomUUID) return crypto.randomUUID();
+    return Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+}
+
 const RemoteFS = {
     token: null,
     apiUrl(kind, relPath) {
@@ -313,6 +322,8 @@ class RemoteFileHandle {
         this._size = size;
         this._date = date;
     }
+    async getMeta() { return { size: this._size, lastModified: this._date }; }
+    directUrl() { return RemoteFS.apiUrl('file', this._path); }
     async getFile() {
         const res = await fetch(RemoteFS.apiUrl('file', this._path));
         if (!res.ok) throw new Error('remote-file-fetch-failed');
@@ -389,6 +400,7 @@ const Store = {
     async getObjectURL(fileHandle) {
         const cached = this._lruGet(this.objectURLs, fileHandle);
         if (cached) return cached;
+        if (fileHandle.directUrl) return fileHandle.directUrl();
         const file = await fileHandle.getFile();
         const url = URL.createObjectURL(file);
         this._lruSet(this.objectURLs, this.maxCachedURLs, fileHandle, url);
@@ -398,6 +410,7 @@ const Store = {
     async getThumbURL(fileHandle) {
         const cached = this._lruGet(this.thumbURLs, fileHandle);
         if (cached) return cached;
+        if (fileHandle.directUrl && fileHandle._size <= 300 * 1024) return fileHandle.directUrl();
         const ext = (fileHandle.name.split('.').pop() || '').toLowerCase();
         if (this.thumbSafeExts.has(ext) && 'createImageBitmap' in window) {
             try {
@@ -493,7 +506,7 @@ const FS = {
         return profiles;
     },
     async readProfileFolder(dirHandle, rootName) {
-        const profile = { id: crypto.randomUUID(), name: dirHandle.name, rootName: rootName, files: [], photos: 0, videos: 0, sizeBytes: 0, avatarHandle: null, bannerHandle: null };
+        const profile = { id: uid(), name: dirHandle.name, rootName: rootName, files: [], photos: 0, videos: 0, sizeBytes: 0, avatarHandle: null, bannerHandle: null };
         const mediaHandles = [];
         const promises = [];
 
@@ -505,9 +518,9 @@ const FS = {
                     if (type) {
                         const itemPath = relPath ? `${relPath}/${entry.name}` : entry.name;
                         promises.push(
-                            entry.getFile().then(file => {
+                            (entry.getMeta ? entry.getMeta() : entry.getFile()).then(file => {
 
-                                mediaHandles.push({ id: crypto.randomUUID(), handle: entry, type: type, name: entry.name, path: itemPath, date: file.lastModified, size: file.size });
+                                mediaHandles.push({ id: uid(), handle: entry, type: type, name: entry.name, path: itemPath, date: file.lastModified, size: file.size });
                                 profile.sizeBytes += file.size;
                                 if (type === 'photo') profile.photos++;
                                 if (type === 'video') profile.videos++;
@@ -638,6 +651,39 @@ const ConfirmDialog = {
     }
 };
 
+async function copyText(text) {
+    if (navigator.clipboard) return navigator.clipboard.writeText(text);
+    const area = document.createElement('textarea');
+    area.value = text;
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    if (!ok) throw new Error('copy-failed');
+}
+
+const MobilePromo = {
+    key: 'fg_mobile_promo_seen',
+    init() {
+        const el = document.getElementById('mobile-promo');
+        if (!el || Store.isRemote || localStorage.getItem(this.key)) return;
+        const hidden = ['opacity-0', 'translate-y-4', 'pointer-events-none'];
+        const remember = () => localStorage.setItem(this.key, '1');
+        const close = () => {
+            remember();
+            el.classList.add(...hidden);
+            setTimeout(() => el.classList.add('hidden'), 300);
+        };
+        el.querySelectorAll('[data-promo-close]').forEach(btn => btn.addEventListener('click', close));
+        document.getElementById('mobile-promo-link').addEventListener('click', close);
+        setTimeout(() => {
+            el.classList.remove('hidden');
+            void el.offsetWidth;
+            el.classList.remove(...hidden);
+        }, 2000);
+    }
+};
+
 const PairingPanel = {
     els: {
         modal: document.getElementById('pairing-modal'),
@@ -652,7 +698,7 @@ const PairingPanel = {
         this.els.btnClose.addEventListener('click', () => this.hide());
         this.els.btnCopy.addEventListener('click', async () => {
             try {
-                await navigator.clipboard.writeText(this.els.urlText.textContent || '');
+                await copyText(this.els.urlText.textContent || '');
                 showNotif(Lang.t('pairingCopied'));
             } catch (e) { console.error('Erro ao copiar link', e); }
         });
@@ -785,7 +831,7 @@ const UI = {
         this.els.loading.classList.add('flex');
         this.els.loadingText.textContent = text;
         this.els.loadingWarning.classList.add('hidden');
-        this.els.search.classList.add('hidden');
+        this.els.search.classList.remove('md:flex');
         this.els.btnMobileSearch.classList.add('hidden');
         this.els.mobileSearchBar.classList.add('hidden');
         this.els.sort.classList.add('hidden');
@@ -807,7 +853,7 @@ const UI = {
         this.els.gallery.classList.add('hidden');
         this.els.splash.classList.add('hidden');
         this.els.home.classList.remove('hidden');
-        this.els.search.classList.remove('hidden');
+        this.els.search.classList.add('md:flex');
         this.els.btnMobileSearch.classList.remove('hidden');
         this.els.sort.classList.remove('hidden');
         this.els.filtersDropdown.classList.add('hidden');
@@ -832,7 +878,7 @@ const UI = {
         document.getElementById('media-sort-select').value = 'date-desc';
         this.els.home.classList.add('hidden');
         this.els.gallery.classList.remove('hidden');
-        this.els.search.classList.add('hidden');
+        this.els.search.classList.remove('md:flex');
         this.els.btnMobileSearch.classList.add('hidden');
         this.els.mobileSearchBar.classList.add('hidden');
         this.els.sort.classList.add('hidden');
@@ -1415,13 +1461,14 @@ const App = {
         Store.loadDimCache();
 
         const urlParams = new URLSearchParams(window.location.search);
-        const tokenFromUrl = urlParams.get('token');
+        const tokenFromUrl = urlParams.get('token') || sessionStorage.getItem('fg_remote_token');
         const wantsPairing = urlParams.get('pair') === '1';
         let remoteShareUrl = null;
         if (tokenFromUrl) {
             Store.isRemote = true;
             Store.remoteToken = tokenFromUrl;
             RemoteFS.token = tokenFromUrl;
+            sessionStorage.setItem('fg_remote_token', tokenFromUrl);
             Store.remoteRoot = new RemoteDirectoryHandle(Lang.t('remoteRootName'), '');
             remoteShareUrl = `${window.location.origin}${window.location.pathname}?token=${encodeURIComponent(tokenFromUrl)}`;
             Store.remoteShareUrl = remoteShareUrl;
@@ -1533,6 +1580,7 @@ const App = {
 
         ConfirmDialog.init();
         PairingPanel.init();
+        MobilePromo.init();
 
         let scrollBtnGoesUp = true;
         const updateScrollBtn = () => {

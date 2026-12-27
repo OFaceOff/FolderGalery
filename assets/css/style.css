@@ -170,3 +170,113 @@ html.perf-mode .viewer-backdrop {
 html.perf-mode #discover-bg {
     display: none;
 }
+
+.cel-hero {
+    position: relative;
+    isolation: isolate;
+}
+
+.cel-hero::before {
+    content: '';
+    position: absolute;
+    inset: -2.5rem 0 auto 0;
+    height: 24rem;
+    background: radial-gradient(closest-side, rgba(168, 85, 247, 0.18), transparent);
+    pointer-events: none;
+    z-index: -1;
+}
+
+.cel-icon {
+    border: 1px solid rgba(168, 85, 247, 0.25);
+    box-shadow: 0 8px 30px rgba(168, 85, 247, 0.2);
+}
+
+.cel-btn {
+    box-shadow: 0 8px 24px rgba(168, 85, 247, 0.25);
+    transition: transform 160ms var(--ease-out), box-shadow 200ms ease, background-color 200ms ease;
+}
+
+.cel-btn svg,
+.cel-back svg {
+    transition: transform 200ms var(--ease-out);
+}
+
+.cel-btn:active {
+    transform: scale(0.97);
+}
+
+.cel-card {
+    transition: border-color 200ms ease, background-color 200ms ease;
+}
+
+.cel-num {
+    transition: background-color 200ms ease, color 200ms ease;
+}
+
+.cel-steps li {
+    position: relative;
+}
+
+.cel-steps li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: calc(1rem + 15px);
+    top: 100%;
+    width: 2px;
+    height: calc(0.75rem + 2px);
+    background: rgba(168, 85, 247, 0.35);
+}
+
+@media (min-width: 640px) {
+    .cel-steps li:not(:last-child)::after {
+        left: calc(1.25rem + 15px);
+    }
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .cel-btn:hover {
+        background-color: #9333ea;
+        box-shadow: 0 12px 34px rgba(168, 85, 247, 0.5);
+        transform: translateY(-2px);
+    }
+
+    .cel-btn:hover:active {
+        transform: scale(0.97);
+    }
+
+    .cel-btn:hover svg {
+        transform: translateY(2px);
+    }
+
+    .cel-back:hover svg {
+        transform: translateX(-3px);
+    }
+
+    .cel-card:hover {
+        border-color: rgba(168, 85, 247, 0.4);
+        background-color: #1e1f29;
+    }
+
+    .cel-card:hover .cel-num {
+        background-color: #a855f7;
+        color: #ffffff;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cel-rise {
+        animation: cel-rise 360ms var(--ease-out) backwards;
+        animation-delay: calc(var(--i, 0) * 50ms);
+    }
+}
+
+html.perf-mode .cel-rise {
+    animation: none;
+}
+
+@keyframes cel-rise {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+}

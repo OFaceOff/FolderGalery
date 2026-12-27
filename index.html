@@ -55,7 +55,7 @@
                             d="M4 6a2 2 0 012-2h5.586a1 1 0 01.707.293l2.414 2.414a1 1 0 00.707.293H18a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2V6z">
                         </path>
                     </svg>
-                    <h1 id="app-title" class="text-xl font-bold tracking-tight">Folder Galery</h1>
+                    <h1 id="app-title" class="hidden sm:block text-xl font-bold tracking-tight">Folder Galery</h1>
                 </div>
             </div>
 
@@ -80,7 +80,7 @@
                 </button>
 
                 <select id="sort-select"
-                    class="hidden flex-shrink-0 bg-panel border border-white/10 rounded-full px-4 py-2 text-sm focus:outline-none focus:border-accent cursor-pointer">
+                    class="hidden flex-shrink-0 w-32 sm:w-auto bg-panel border border-white/10 rounded-full px-3 sm:px-4 py-2 text-sm focus:outline-none focus:border-accent cursor-pointer">
                     <option value="name" data-i18n="sortName">Nome (A-Z)</option>
                     <option value="photos" data-i18n="sortPhotos">Mais Fotos</option>
                     <option value="videos" data-i18n="sortVideos">Mais Vídeos</option>
@@ -148,7 +148,7 @@
                             <div class="flex items-center gap-2">
                                 <input type="date" id="date-filter-from"
                                     class="flex-1 min-w-0 bg-dark border border-white/10 rounded-lg px-2 py-1.5 text-xs text-gray-200 focus:outline-none focus:border-accent">
-                                <span class="text-[11px] text-gray-500 flex-shrink-0">—</span>
+                                <span class="text-[11px] text-gray-500 flex-shrink-0">-</span>
                                 <input type="date" id="date-filter-to"
                                     class="flex-1 min-w-0 bg-dark border border-white/10 rounded-lg px-2 py-1.5 text-xs text-gray-200 focus:outline-none focus:border-accent">
                             </div>
@@ -161,10 +161,10 @@
                 </div>
 
                 <button id="btn-discover"
-                    class="hidden whitespace-nowrap flex-shrink-0 bg-gradient-to-r from-purple-500 to-indigo-500 hover:from-purple-400 hover:to-indigo-400 text-white px-5 py-2 rounded-full text-sm font-bold transition-all shadow-lg shadow-purple-500/20 flex items-center gap-2 hover:scale-105">
+                    class="hidden whitespace-nowrap flex-shrink-0 bg-gradient-to-r from-purple-500 to-indigo-500 hover:from-purple-400 hover:to-indigo-400 text-white px-3 sm:px-5 py-2 rounded-full text-sm font-bold transition-all shadow-lg shadow-purple-500/20 flex items-center gap-2 hover:scale-105">
                     <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
                         <path d="M8 5v14l11-7z" />
-                    </svg> <span data-i18n="btnDiscover">Descobrir</span>
+                    </svg> <span class="hidden sm:inline" data-i18n="btnDiscover">Descobrir</span>
                 </button>
 
                 <div class="h-6 w-px bg-white/10 hidden md:block mx-1"></div>
@@ -549,16 +549,15 @@
                 <div class="border-t border-white/10 pt-4" id="settings-mobile-access-block">
                     <h4 class="text-accent text-xs font-bold mb-2 uppercase tracking-wider"
                         data-i18n="settingsMobileAccess">Acessar do Celular (opcional)</h4>
-                    <p class="text-[11px] text-gray-400 mb-3" data-i18n="settingsMobileAccessHint">Baixe o projeto e
-                        rode o servidor local incluso para ver sua galeria também pelo celular, na mesma rede Wi-Fi.
-                        Nenhum arquivo sai da sua rede.</p>
-                    <a href="https://github.com/OFaceOff/FolderGalery/archive/refs/heads/main.zip"
+                    <p class="text-[11px] text-gray-400 mb-3" data-i18n="settingsMobileAccessHint">Veja as pastas do seu
+                        computador no celular, pela mesma rede Wi-Fi. Nenhum arquivo sai da sua rede.</p>
+                    <a href="celular.html" target="_blank" rel="noopener"
                         class="w-full bg-white/5 hover:bg-white/10 text-gray-200 border border-white/10 rounded-lg px-4 py-3 text-xs font-semibold transition-colors flex items-center justify-center gap-2">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"></path>
+                                d="M9 3h6a2 2 0 012 2v14a2 2 0 01-2 2H9a2 2 0 01-2-2V5a2 2 0 012-2zM11 18h2"></path>
                         </svg>
-                        <span data-i18n="settingsMobileAccessDownload">Baixar Projeto</span>
+                        <span data-i18n="settingsMobileAccessDownload">Como funciona</span>
                     </a>
                 </div>
             </div>
@@ -608,6 +607,37 @@
             </div>
         </div>
     </div>
+
+    <aside id="mobile-promo"
+        class="hidden fixed bottom-4 left-4 right-4 sm:right-auto sm:w-80 z-[45] bg-panel border border-white/10 rounded-2xl p-4 shadow-2xl opacity-0 translate-y-4 pointer-events-none transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]">
+        <button data-promo-close data-i18n-title="promoClose" title="Fechar"
+            class="absolute top-3 right-3 p-1 text-gray-500 hover:text-white transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+        </button>
+        <div class="flex gap-3">
+            <div class="w-10 h-10 flex-shrink-0 rounded-xl bg-accent/15 text-accent flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 3h6a2 2 0 012 2v14a2 2 0 01-2 2H9a2 2 0 01-2-2V5a2 2 0 012-2zM11 18h2"></path>
+                </svg>
+            </div>
+            <div class="min-w-0 pr-4">
+                <p class="text-sm font-bold mb-1" data-i18n="promoTitle">Sua galeria no celular</p>
+                <p class="text-xs text-gray-400 leading-relaxed" data-i18n="promoText">Veja as pastas do seu computador
+                    no celular, pela mesma rede Wi-Fi, sem enviar nada para a internet.</p>
+            </div>
+        </div>
+        <div class="flex justify-end gap-2 mt-3">
+            <button data-promo-close
+                class="px-3 py-2 rounded-lg text-xs font-semibold text-gray-400 hover:text-white transition-colors"
+                data-i18n="promoLater">Agora não</button>
+            <a id="mobile-promo-link" href="celular.html" target="_blank" rel="noopener"
+                class="px-3 py-2 rounded-lg text-xs font-semibold bg-accent hover:bg-purple-600 text-white transition-colors"
+                data-i18n="promoMore">Como funciona</a>
+        </div>
+    </aside>
 
     <button id="btn-top"
         class="fixed bottom-6 right-6 p-3 bg-accent hover:bg-purple-500 text-white rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-40">
