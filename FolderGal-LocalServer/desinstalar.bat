@@ -3,10 +3,10 @@ chcp 65001 >nul
 title Remover acesso pelo celular - Folder Galery
 cd /d "%~dp0"
 
-echo Isso vai remover a pasta "FolderGal-LocalServer" e todos os arquivos
-echo dentro dela (o servidor local e os arquivos deste recurso).
+echo Feche antes a janela do servidor, se estiver aberta.
 echo.
-echo O restante do Folder Galery (site, fotos, etc.) nao sera afetado.
+echo Isso vai remover a pasta "FolderGal-LocalServer" e o atalho da Area de Trabalho.
+echo Suas fotos e videos nao serao afetados.
 echo.
 set /p CONFIRMA="Deseja continuar? (S/N): "
 if /i not "%CONFIRMA%"=="S" (
@@ -17,14 +17,13 @@ if /i not "%CONFIRMA%"=="S" (
     goto :eof
 )
 
-set "ATALHO=%USERPROFILE%\Desktop\Folder Galery (Celular).lnk"
-if exist "%ATALHO%" del /f /q "%ATALHO%" >nul 2>nul
+powershell -NoProfile -Command "Remove-Item -LiteralPath (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Folder Galery (Celular).lnk') -ErrorAction SilentlyContinue"
 
 set "PASTA=%~dp0"
 set "PASTA=%PASTA:~0,-1%"
 
-start "" cmd /c "timeout /t 2 >nul & rmdir /s /q "%PASTA%""
-
 echo.
-echo Pronto. Esta pasta sera removida em instantes. Voce pode fechar esta janela.
-echo.
+echo A pasta sera removida ao fechar esta janela.
+pause
+cd /d "%TEMP%"
+start "" /min cmd /c "ping -n 3 127.0.0.1 >nul & rmdir /s /q "%PASTA%"" & exit

@@ -23,27 +23,28 @@ esta pasta toda vez.
 
 ## O que isso instala no computador?
 
-Nada fora desta pasta. Não é instalado nenhum programa, serviço do
-Windows, item de inicialização automática ou pacote via `pip`. O
-servidor usa só a biblioteca padrão do Python (é por isso que o Python
-precisa estar instalado, mas nada além disso é baixado). Enquanto a
-janela não está aberta, não existe nada rodando.
+Nenhum programa, serviço, item de inicialização ou pacote via `pip`. O
+servidor usa só a biblioteca padrão do Python, que precisa estar instalado.
 
-A única coisa gravada fora desta pasta é o atalho opcional na Área de
-Trabalho, caso você rode `criar_atalho.bat`.
+Duas coisas podem ficar fora desta pasta:
 
-## Como remover tudo
+- o atalho na Área de Trabalho, se você rodar `criar_atalho.bat`;
+- uma regra no Firewall do Windows, se você clicar em "Permitir" quando ele
+  perguntar sobre o Python. Ela pode ser removida em "Permitir um aplicativo
+  pelo Firewall do Windows".
 
-Dê dois cliques em `desinstalar.bat`. Ele apaga esta pasta inteira
-(`FolderGal-LocalServer`) e o atalho da Área de Trabalho, se existir. O
-resto do Folder Galery (site, fotos) não é afetado.
+## Como remover
+
+Feche a janela do servidor e dê dois cliques em `desinstalar.bat`. Ele apaga
+esta pasta e o atalho da Área de Trabalho. A regra do firewall, se existir,
+precisa ser removida manualmente. Se você baixou o pacote pronto pelo site,
+pode apagar também a pasta `FolderGalery-Celular` inteira.
 
 ## Sobre segurança
 
-O acesso usa um código de link gerado toda vez que o servidor é aberto
-(ele muda a cada execução). Isso impede que alguém de fora da sua rede
-acesse os arquivos, mas qualquer outro dispositivo já conectado na mesma
-Wi-Fi que descobrir o link também conseguiria acessar enquanto o
-servidor estiver ligado — da mesma forma que acontece com qualquer
-outro compartilhamento de arquivos dentro de uma rede doméstica. Por
-isso, feche a janela do servidor quando terminar de usar.
+O link de acesso tem um código novo a cada vez que o servidor é aberto. Quem
+não tiver o link não consegue ver os arquivos. Qualquer aparelho na mesma
+rede que obtiver o link consegue acessar e apagar arquivos da pasta escolhida
+enquanto o servidor estiver ligado, e o tráfego dentro da rede não é
+criptografado. Use apenas em uma rede de sua confiança e feche a janela do
+servidor quando terminar.

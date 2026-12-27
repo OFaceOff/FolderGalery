@@ -74,7 +74,8 @@ def descobrir_ip_local():
 def escolher_porta():
     for porta in range(PORT_RANGE_START, PORT_RANGE_END + 1):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            if os.name != 'nt':
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             try:
                 s.bind(('0.0.0.0', porta))
                 return porta
@@ -183,6 +184,7 @@ class FGHandler(http.server.BaseHTTPRequestHandler):
             if inicio > fim:
                 self.send_response(416)
                 self.send_header('Content-Range', f'bytes */{tamanho}')
+                self.send_header('Content-Length', '0')
                 self.end_headers()
                 return
 
@@ -230,10 +232,12 @@ class FGHandler(http.server.BaseHTTPRequestHandler):
         rel = caminho_url.lstrip('/')
         if rel == '':
             rel = 'index.html'
-        destino = caminho_seguro(SITE_DIR, rel)
+        oculto = any(p.startswith('.') for p in rel.replace('\\', '/').split('/'))
+        destino = None if oculto else caminho_seguro(SITE_DIR, rel)
         if destino is None or not destino.is_file():
             self.send_response(404)
             self.send_header('Content-Type', 'text/plain; charset=utf-8')
+            self.send_header('Content-Length', '23')
             self.end_headers()
             self.wfile.write(b'Arquivo nao encontrado.')
             return
@@ -267,13 +271,10 @@ class FGHandler(http.server.BaseHTTPRequestHandler):
         else:
             self._enviar_json(404, {'erro': 'rota nao encontrada'})
 
-    def do_HEAD(self):
-        self.do_GET()
-
 
 class FGServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
-    allow_reuse_address = True
+    allow_reuse_address = os.name != 'nt'
 
 
 def main():
