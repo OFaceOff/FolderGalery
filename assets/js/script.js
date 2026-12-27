@@ -41,7 +41,14 @@ const i18n = {
         confirmDeleteMsg: "Do you really want to delete this file? It will be deleted from your computer.",
         confirmClearAllMsg: "This will erase connected folders, favorites, settings and the browser cache. No files on your PC will be touched. Continue?",
         errDeletePermission: "Permission denied to delete this file.", errDeleteFailed: "Could not delete the file.",
-        msgFileDeleted: "File deleted."
+        msgFileDeleted: "File deleted.",
+        remoteRootName: "Local Server", errRemoteConnect: "Could not connect to the local server.",
+        pairingTitle: "Access from your phone", pairingHint: "Point your phone's camera at the code below. Your phone needs to be on the same Wi-Fi network as this computer.",
+        pairingCopy: "Copy", pairingCopied: "Link copied!", pairingClose: "Got it",
+        remoteConnectedLabel: "Connected to local server", remoteShowQr: "Show QR Code",
+        settingsMobileAccess: "Access from Phone (optional)",
+        settingsMobileAccessHint: "Download the project and run the included local server to view your gallery from your phone too, on the same Wi-Fi network. No files leave your network.",
+        settingsMobileAccessDownload: "Download Project"
     },
     pt: {
         searchPlaceholder: "Pesquisar...", sortName: "Nome (A-Z)", sortPhotos: "Mais Fotos", sortVideos: "Mais Vídeos", sortTotal: "Mais Arquivos",
@@ -75,7 +82,14 @@ const i18n = {
         confirmDeleteMsg: "Você quer realmente deletar esse arquivo? Ele será deletado do seu computador.",
         confirmClearAllMsg: "Isso vai apagar pastas conectadas, favoritos, configurações e o cache do navegador. Nenhum arquivo do seu PC será tocado. Continuar?",
         errDeletePermission: "Permissão negada para deletar esse arquivo.", errDeleteFailed: "Não foi possível deletar o arquivo.",
-        msgFileDeleted: "Arquivo deletado."
+        msgFileDeleted: "Arquivo deletado.",
+        remoteRootName: "Servidor Local", errRemoteConnect: "Não foi possível conectar ao servidor local.",
+        pairingTitle: "Acessar pelo celular", pairingHint: "Aponte a câmera do celular para o código abaixo. O celular precisa estar na mesma rede Wi-Fi deste computador.",
+        pairingCopy: "Copiar", pairingCopied: "Link copiado!", pairingClose: "Entendi",
+        remoteConnectedLabel: "Conectado ao servidor local", remoteShowQr: "Ver QR Code",
+        settingsMobileAccess: "Acessar do Celular (opcional)",
+        settingsMobileAccessHint: "Baixe o projeto e rode o servidor local incluso para ver sua galeria também pelo celular, na mesma rede Wi-Fi. Nenhum arquivo sai da sua rede.",
+        settingsMobileAccessDownload: "Baixar Projeto"
     }
 };
 
@@ -284,10 +298,62 @@ const Config = {
     }
 };
 
+const RemoteFS = {
+    token: null,
+    apiUrl(kind, relPath) {
+        return `/api/${kind}?path=${encodeURIComponent(relPath)}&token=${encodeURIComponent(this.token)}`;
+    }
+};
+
+class RemoteFileHandle {
+    constructor(name, relPath, size, date) {
+        this.kind = 'file';
+        this.name = name;
+        this._path = relPath;
+        this._size = size;
+        this._date = date;
+    }
+    async getFile() {
+        const res = await fetch(RemoteFS.apiUrl('file', this._path));
+        if (!res.ok) throw new Error('remote-file-fetch-failed');
+        const blob = await res.blob();
+        return new File([blob], this.name, { type: blob.type, lastModified: this._date });
+    }
+    async queryPermission() { return 'granted'; }
+    async requestPermission() { return 'granted'; }
+    async isSameEntry(other) { return !!other && other.kind === 'file' && other._path === this._path; }
+    async remove() {
+        const res = await fetch(RemoteFS.apiUrl('file', this._path), { method: 'DELETE' });
+        if (!res.ok) throw new Error('remote-file-delete-failed');
+    }
+}
+
+class RemoteDirectoryHandle {
+    constructor(name, relPath) {
+        this.kind = 'directory';
+        this.name = name;
+        this._path = relPath;
+    }
+    async *values() {
+        const res = await fetch(RemoteFS.apiUrl('list', this._path));
+        if (!res.ok) throw new Error('remote-list-failed');
+        const data = await res.json();
+        for (const entry of (data.entries || [])) {
+            const childPath = this._path ? `${this._path}/${entry.name}` : entry.name;
+            if (entry.kind === 'directory') yield new RemoteDirectoryHandle(entry.name, childPath);
+            else yield new RemoteFileHandle(entry.name, childPath, entry.size, entry.date);
+        }
+    }
+    async queryPermission() { return 'granted'; }
+    async requestPermission() { return 'granted'; }
+    async isSameEntry(other) { return !!other && other.kind === 'directory' && other._path === this._path; }
+}
+
 const Store = {
     rootHandles: [], profiles: [], currentProfile: null, mediaFilter: 'all', sortMode: 'name', mediaSortMode: 'date-desc', searchTerm: '',
     objectURLs: new Map(), maxCachedURLs: 400, globalMedia: [], animatedThumbs: true, perfMode: false, displayMode: 'grouped',
     favorites: new Set(),
+    isRemote: false, remoteToken: null, remoteRoot: null, remoteShareUrl: null,
 
     thumbURLs: new Map(), maxCachedThumbs: 400,
 
@@ -572,6 +638,72 @@ const ConfirmDialog = {
     }
 };
 
+const PairingPanel = {
+    els: {
+        modal: document.getElementById('pairing-modal'),
+        qr: document.getElementById('pairing-qr'),
+        urlText: document.getElementById('pairing-url-text'),
+        btnCopy: document.getElementById('btn-pairing-copy'),
+        btnClose: document.getElementById('btn-pairing-close')
+    },
+    libPromise: null,
+    init() {
+        if (!this.els.modal) return;
+        this.els.btnClose.addEventListener('click', () => this.hide());
+        this.els.btnCopy.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(this.els.urlText.textContent || '');
+                showNotif(Lang.t('pairingCopied'));
+            } catch (e) { console.error('Erro ao copiar link', e); }
+        });
+        this.els.modal.addEventListener('click', (e) => { if (e.target === this.els.modal) this.hide(); });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !this.els.modal.classList.contains('hidden')) this.hide();
+        });
+    },
+    loadLib() {
+        if (window.qrcode) return Promise.resolve();
+        if (!this.libPromise) {
+            this.libPromise = new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = 'assets/js/vendor/qrcode.min.js';
+                s.onload = resolve;
+                s.onerror = () => { this.libPromise = null; reject(new Error('qr-lib-load-failed')); };
+                document.head.appendChild(s);
+            });
+        }
+        return this.libPromise;
+    },
+    async show(url) {
+        if (!this.els.modal || !url) return;
+        this.els.urlText.textContent = url;
+        this.els.qr.innerHTML = '';
+        try {
+            await this.loadLib();
+            const qr = window.qrcode(0, 'M');
+            qr.addData(url);
+            qr.make();
+            this.els.qr.innerHTML = qr.createSvgTag({ cellSize: 5 });
+        } catch (e) {
+            console.error('Erro ao gerar QR Code', e);
+        }
+        this.els.modal.classList.remove('hidden');
+        this.els.modal.classList.add('flex');
+        void this.els.modal.offsetWidth;
+        this.els.modal.classList.remove('opacity-0');
+        this.els.modal.querySelector('div').classList.remove('scale-95');
+    },
+    hide() {
+        if (!this.els.modal) return;
+        this.els.modal.classList.add('opacity-0');
+        this.els.modal.querySelector('div').classList.add('scale-95');
+        setTimeout(() => {
+            this.els.modal.classList.add('hidden');
+            this.els.modal.classList.remove('flex');
+        }, 300);
+    }
+};
+
 function confirmAndDeleteMedia(profile, item, onDeleted) {
     ConfirmDialog.show(Lang.t('confirmDeleteMsg'), async () => {
         const granted = await FS.requestReadWrite(item.handle);
@@ -682,8 +814,10 @@ const UI = {
         this.closeFiltersPanel();
         this.els.btnBack.classList.add('hidden');
         this.els.btnDiscover.classList.remove('hidden');
-        this.els.btnAddFolder.classList.remove('hidden');
-        this.els.btnReload.classList.remove('hidden');
+        if (!Store.isRemote) {
+            this.els.btnAddFolder.classList.remove('hidden');
+            this.els.btnReload.classList.remove('hidden');
+        }
         this.els.btnSettings.classList.remove('hidden');
         this.renderProfiles();
     },
@@ -1280,7 +1414,21 @@ const App = {
         Lang.init(); LazyLoader.init(); Viewer.init(); DiscoverMode.init();
         Store.loadDimCache();
 
-        if ('serviceWorker' in navigator) {
+        const urlParams = new URLSearchParams(window.location.search);
+        const tokenFromUrl = urlParams.get('token');
+        const wantsPairing = urlParams.get('pair') === '1';
+        let remoteShareUrl = null;
+        if (tokenFromUrl) {
+            Store.isRemote = true;
+            Store.remoteToken = tokenFromUrl;
+            RemoteFS.token = tokenFromUrl;
+            Store.remoteRoot = new RemoteDirectoryHandle(Lang.t('remoteRootName'), '');
+            remoteShareUrl = `${window.location.origin}${window.location.pathname}?token=${encodeURIComponent(tokenFromUrl)}`;
+            Store.remoteShareUrl = remoteShareUrl;
+            history.replaceState(null, '', window.location.pathname + window.location.hash);
+        }
+
+        if ('serviceWorker' in navigator && !Store.isRemote) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('sw.js').catch(e => console.error('Falha ao registrar service worker', e));
             });
@@ -1384,6 +1532,7 @@ const App = {
         });
 
         ConfirmDialog.init();
+        PairingPanel.init();
 
         let scrollBtnGoesUp = true;
         const updateScrollBtn = () => {
@@ -1453,6 +1602,16 @@ const App = {
         });
 
         try {
+            const favs = await DB.getFavorites();
+            Store.favorites = new Set(favs);
+        } catch (e) { console.error('Erro ao carregar favoritos salvos', e); }
+
+        if (Store.isRemote) {
+            await this.connectRemote(wantsPairing);
+            return;
+        }
+
+        try {
             const handles = await DB.getHandles();
             if (handles && handles.length > 0) {
                 Store.rootHandles = handles;
@@ -1460,16 +1619,47 @@ const App = {
                 document.getElementById('splash-load-text').textContent = Lang.t('splashLoadPrev', { count: handles.length });
             }
         } catch (e) { console.error('Erro ao carregar pastas salvas', e); }
+    },
 
+    async connectRemote(showPairing) {
+        UI.showLoading(Lang.t('loadingText'));
         try {
-            const favs = await DB.getFavorites();
-            Store.favorites = new Set(favs);
-        } catch (e) { console.error('Erro ao carregar favoritos salvos', e); }
+            const subProfiles = await FS.analyzeProfiles(Store.remoteRoot, (msg) => {
+                UI.els.loadingText.textContent = msg;
+            });
+            Store.profiles = subProfiles;
+            if (Store.profiles.length > 0) {
+                UI.showHome();
+                this.updateSettingsFolderList();
+            } else {
+                showNotif(Lang.t('errNoFolders'));
+                UI.els.loading.classList.add('hidden');
+                UI.els.splash.classList.remove('hidden');
+            }
+            if (showPairing && Store.remoteShareUrl) PairingPanel.show(Store.remoteShareUrl);
+        } catch (e) {
+            console.error('Erro ao conectar ao servidor local', e);
+            showNotif(Lang.t('errRemoteConnect'));
+            UI.els.loading.classList.add('hidden');
+            UI.els.splash.classList.remove('hidden');
+        }
     },
 
     updateSettingsFolderList() {
         const list = document.getElementById('settings-folders-list');
         list.innerHTML = '';
+        const mobileBlock = document.getElementById('settings-mobile-access-block');
+        if (mobileBlock) mobileBlock.classList.toggle('hidden', Store.isRemote);
+        if (Store.isRemote) {
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between bg-darker border border-white/5 px-3 py-2 rounded-lg';
+            row.innerHTML = `
+                <span class="text-xs text-gray-300 font-medium truncate flex-1 pr-2">${Lang.t('remoteConnectedLabel')}</span>
+                <button class="text-accent hover:text-white p-1 flex-shrink-0 text-xs font-semibold whitespace-nowrap">${Lang.t('remoteShowQr')}</button>`;
+            row.querySelector('button').onclick = () => PairingPanel.show(Store.remoteShareUrl);
+            list.appendChild(row);
+            return;
+        }
         if (Store.rootHandles.length === 0) {
             list.innerHTML = `<span class="text-xs text-gray-500">Nenhuma pasta</span>`;
             return;
