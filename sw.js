@@ -1,10 +1,12 @@
-const CACHE_NAME = 'foldergalery-shell-v1';
+const CACHE_NAME = 'foldergalery-shell-v2';
 const APP_SHELL_FILES = [
     './',
     './index.html',
+    './celular.html',
     './manifest.json',
     './assets/css/style.css',
     './assets/js/script.js',
+    './assets/js/celular.js',
     './assets/icons/icon-192.png',
     './assets/icons/icon-512.png'
 ];
@@ -33,15 +35,12 @@ self.addEventListener('fetch', (event) => {
     }
 
     event.respondWith(
-        caches.match(event.request).then((cached) => {
-            if (cached) return cached;
-            return fetch(event.request).then((response) => {
-                if (response && response.status === 200) {
-                    const clone = response.clone();
-                    caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-                }
-                return response;
-            }).catch(() => cached);
-        })
+        fetch(event.request, { cache: 'no-cache' }).then((response) => {
+            if (response && response.status === 200) {
+                const clone = response.clone();
+                caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+            }
+            return response;
+        }).catch(() => caches.match(event.request))
     );
 });
