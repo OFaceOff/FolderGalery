@@ -1,0 +1,227 @@
+const TEXT = {
+    pt: {
+        title: "Folder Galery no celular",
+        back: "Voltar à galeria",
+        heading: "Sua galeria no celular",
+        lead: "Veja no celular as fotos e vídeos das pastas do seu computador, pela mesma rede Wi-Fi. Seus arquivos não vão para a internet.",
+        download: "Baixar para o computador",
+        downloading: "Preparando arquivo...",
+        downloaded: "Pronto. Agora extraia o .zip e siga o passo a passo.",
+        failed: "Não foi possível montar o pacote aqui.",
+        fallback: "Baixar o projeto completo pelo GitHub",
+        caption: "Arquivo .zip pequeno, para Windows. Gratuito e de código aberto.",
+        phoneHint: "Você está no celular. Abra esta página no computador para baixar o pacote.",
+        needTitle: "Antes de começar",
+        need1: "Computador com Windows e Python 3 instalado (python.org). Na instalação, marque \"Add Python to PATH\".",
+        need2: "Computador e celular conectados na mesma rede Wi-Fi.",
+        need3: "Internet nos dois aparelhos para carregar o visual do site. Suas fotos e vídeos ficam só na sua rede.",
+        stepsTitle: "Passo a passo",
+        s1t: "Baixe e extraia",
+        s1d: "Clique com o botão direito no .zip e escolha \"Extrair tudo\". Não execute de dentro do .zip.",
+        s2t: "Abra o iniciar.bat",
+        s2d: "Entre na pasta FolderGal-LocalServer e dê dois cliques em iniciar.bat. O Windows pode avisar que o arquivo veio da internet.",
+        s3t: "Escolha a pasta",
+        s3d: "Selecione a pasta com as fotos e vídeos que você quer ver no celular.",
+        s4t: "Libere no firewall",
+        s4d: "Se o Windows perguntar sobre o Python, permita o acesso em redes privadas. Sem isso o celular não conecta.",
+        s5t: "Leia o QR Code",
+        s5d: "O navegador abre no computador com um QR Code. Aponte a câmera do celular e pronto.",
+        keepTitle: "O que fica no computador",
+        keep1: "Nada é instalado: o servidor usa só o que já vem com o Python.",
+        keep2: "Atalho na Área de Trabalho apenas se você rodar criar_atalho.bat.",
+        keep3: "O Firewall do Windows pode guardar a permissão dada ao Python. Você pode remover nas configurações do firewall.",
+        keep4: "Para remover, rode desinstalar.bat e apague a pasta extraída.",
+        safeTitle: "Segurança",
+        safe1: "O link muda toda vez que o servidor é aberto.",
+        safe2: "Quem tiver o link e estiver na mesma rede consegue ver e apagar arquivos da pasta escolhida.",
+        safe3: "A conexão dentro da rede não é criptografada. Use só no Wi-Fi de casa e nunca em redes públicas.",
+        safe4: "Fechou a janela do servidor, o acesso acaba na hora.",
+        code: "Ver o código antes de executar"
+    },
+    en: {
+        title: "Folder Galery on your phone",
+        back: "Back to gallery",
+        heading: "Your gallery on your phone",
+        lead: "See the photos and videos from your computer folders on your phone, over the same Wi-Fi network. Your files never go to the internet.",
+        download: "Download for your computer",
+        downloading: "Preparing file...",
+        downloaded: "Done. Now extract the .zip and follow the steps.",
+        failed: "Could not build the package here.",
+        fallback: "Download the whole project from GitHub",
+        caption: "Small .zip file, for Windows. Free and open source.",
+        phoneHint: "You are on a phone. Open this page on your computer to download the package.",
+        needTitle: "Before you start",
+        need1: "A Windows computer with Python 3 installed (python.org). During setup, check \"Add Python to PATH\".",
+        need2: "Computer and phone connected to the same Wi-Fi network.",
+        need3: "Internet on both devices so the site styling can load. Your photos and videos stay on your network.",
+        stepsTitle: "Step by step",
+        s1t: "Download and extract",
+        s1d: "Right-click the .zip and choose \"Extract all\". Do not run it from inside the .zip.",
+        s2t: "Open iniciar.bat",
+        s2d: "Go into the FolderGal-LocalServer folder and double-click iniciar.bat. Windows may warn that the file came from the internet.",
+        s3t: "Pick the folder",
+        s3d: "Select the folder with the photos and videos you want to see on your phone.",
+        s4t: "Allow it in the firewall",
+        s4d: "If Windows asks about Python, allow access on private networks. Without it the phone cannot connect.",
+        s5t: "Scan the QR Code",
+        s5d: "Your browser opens on the computer with a QR Code. Point your phone camera at it and you are done.",
+        keepTitle: "What stays on your computer",
+        keep1: "Nothing is installed: the server only uses what ships with Python.",
+        keep2: "A Desktop shortcut only if you run criar_atalho.bat.",
+        keep3: "Windows Firewall may keep the permission given to Python. You can remove it in the firewall settings.",
+        keep4: "To remove it, run desinstalar.bat and delete the extracted folder.",
+        safeTitle: "Security",
+        safe1: "The link changes every time the server is started.",
+        safe2: "Anyone with the link on the same network can view and delete files in the chosen folder.",
+        safe3: "The connection inside your network is not encrypted. Use it on your home Wi-Fi only, never on public networks.",
+        safe4: "Close the server window and access ends right away.",
+        code: "Read the code before running it"
+    }
+};
+
+const PACKAGE_ROOT = 'FolderGalery-Celular';
+
+const PACKAGE_FILES = [
+    'index.html',
+    'celular.html',
+    'manifest.json',
+    'sw.js',
+    'LICENSE',
+    'assets/css/style.css',
+    'assets/js/script.js',
+    'assets/js/celular.js',
+    'assets/js/vendor/qrcode.min.js',
+    'assets/icons/icon-192.png',
+    'assets/icons/icon-512.png',
+    'FolderGal-LocalServer/iniciar.bat',
+    'FolderGal-LocalServer/criar_atalho.bat',
+    'FolderGal-LocalServer/desinstalar.bat',
+    'FolderGal-LocalServer/icone.ico',
+    'FolderGal-LocalServer/servidor.py',
+    'FolderGal-LocalServer/LEIA-ME.md'
+];
+
+const START_HERE = {
+    pt: ['Folder Galery no celular', '', '1. Extraia esta pasta do .zip.', '2. Abra a pasta FolderGal-LocalServer.', '3. Dê dois cliques em iniciar.bat.', '4. Escolha a pasta de fotos e vídeos.', '5. Se o Windows perguntar, permita o Python em redes privadas.', '6. Leia o QR Code com o celular, na mesma rede Wi-Fi.', '', 'Para remover: rode desinstalar.bat e apague esta pasta.'],
+    en: ['Folder Galery on your phone', '', '1. Extract this folder from the .zip.', '2. Open the FolderGal-LocalServer folder.', '3. Double-click iniciar.bat.', '4. Pick your photos and videos folder.', '5. If Windows asks, allow Python on private networks.', '6. Scan the QR Code with your phone, on the same Wi-Fi.', '', 'To remove: run desinstalar.bat and delete this folder.']
+};
+
+function currentLang() {
+    let saved = null;
+    try { saved = localStorage.getItem('fg_lang'); } catch (e) { }
+    if (saved === 'pt' || saved === 'en') return saved;
+    return (navigator.language || 'en').toLowerCase().startsWith('pt') ? 'pt' : 'en';
+}
+
+const CRC_TABLE = new Uint32Array(256).map((_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c;
+});
+
+function crc32(data) {
+    let c = 0xffffffff;
+    for (let i = 0; i < data.length; i++) c = CRC_TABLE[(c ^ data[i]) & 255] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+}
+
+function buildZip(entries) {
+    const encoder = new TextEncoder();
+    const now = new Date();
+    const time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+    const date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+    const body = [];
+    const central = [];
+    let offset = 0;
+    for (const { name, data } of entries) {
+        const nameBytes = encoder.encode(name);
+        const crc = crc32(data);
+        const local = new DataView(new ArrayBuffer(30));
+        local.setUint32(0, 0x04034b50, true);
+        local.setUint16(4, 20, true);
+        local.setUint16(6, 0x0800, true);
+        local.setUint16(10, time, true);
+        local.setUint16(12, date, true);
+        local.setUint32(14, crc, true);
+        local.setUint32(18, data.length, true);
+        local.setUint32(22, data.length, true);
+        local.setUint16(26, nameBytes.length, true);
+        const record = new DataView(new ArrayBuffer(46));
+        record.setUint32(0, 0x02014b50, true);
+        record.setUint16(4, 20, true);
+        record.setUint16(6, 20, true);
+        record.setUint16(8, 0x0800, true);
+        record.setUint16(12, time, true);
+        record.setUint16(14, date, true);
+        record.setUint32(16, crc, true);
+        record.setUint32(20, data.length, true);
+        record.setUint32(24, data.length, true);
+        record.setUint16(28, nameBytes.length, true);
+        record.setUint32(42, offset, true);
+        body.push(local, nameBytes, data);
+        central.push(record, nameBytes);
+        offset += 30 + nameBytes.length + data.length;
+    }
+    const centralSize = central.reduce((total, part) => total + part.byteLength, 0);
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true);
+    end.setUint16(8, entries.length, true);
+    end.setUint16(10, entries.length, true);
+    end.setUint32(12, centralSize, true);
+    end.setUint32(16, offset, true);
+    return new Blob([...body, ...central, end], { type: 'application/zip' });
+}
+
+function toCRLF(text) {
+    return new TextEncoder().encode(text.replace(/\r?\n/g, '\r\n'));
+}
+
+async function readFile(path) {
+    const res = await fetch(path, { cache: 'no-cache' });
+    if (!res.ok) throw new Error(`${res.status} ${path}`);
+    if (path.endsWith('.bat')) return toCRLF(await res.text());
+    return new Uint8Array(await res.arrayBuffer());
+}
+
+try { document.documentElement.classList.toggle('perf-mode', localStorage.getItem('fg_perf_mode') === 'true'); } catch (e) { }
+
+const lang = currentLang();
+const text = TEXT[lang];
+document.documentElement.lang = lang;
+document.title = text.title;
+document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = text[el.dataset.i18n] || el.textContent; });
+
+if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+    document.getElementById('phone-hint').classList.remove('hidden');
+}
+
+document.getElementById('btn-download').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    const label = document.getElementById('btn-download-text');
+    const status = document.getElementById('download-status');
+    const fallback = document.getElementById('download-fallback');
+    button.disabled = true;
+    label.textContent = text.downloading;
+    status.textContent = '';
+    fallback.classList.add('hidden');
+    try {
+        const entries = await Promise.all(PACKAGE_FILES.map(async path => ({ name: `${PACKAGE_ROOT}/${path}`, data: await readFile(path) })));
+        entries.unshift({ name: `${PACKAGE_ROOT}/${lang === 'pt' ? 'COMECE AQUI' : 'START HERE'}.txt`, data: toCRLF(START_HERE[lang].join('\n')) });
+        const url = URL.createObjectURL(buildZip(entries));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${PACKAGE_ROOT}.zip`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+        status.textContent = text.downloaded;
+    } catch (e) {
+        console.error(e);
+        status.textContent = text.failed;
+        fallback.classList.remove('hidden');
+    } finally {
+        button.disabled = false;
+        label.textContent = text.download;
+    }
+});
