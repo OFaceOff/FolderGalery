@@ -36,6 +36,7 @@ const i18n = {
         msgSyncSuccess: "Folders synchronized successfully!", errPerm: "Permission denied for some folders.", msgFolderAdded: "Folder added successfully!",
         msgFolderDuplicate: "Folder already added!", errSomeFoldersFailed: "{count} folder(s) could not be read (permission denied or removed).",
         errUnsupportedPreview: "Preview not supported for this format (e.g. HEIC).", btnDownloadOriginal: "Download original file",
+        errUnsupportedVideo: "This device cannot play this video format.", settingsAnimTouch: "On phones thumbnails stay still, so they load faster and do not freeze.",
         favAdd: "Add to favorites", favRemove: "Remove from favorites",
         btnCancel: "Cancel", btnConfirmDelete: "Delete", btnDelete: "Delete file",
         confirmDeleteMsg: "Do you really want to delete this file? It will be deleted from your computer.",
@@ -83,6 +84,7 @@ const i18n = {
         msgSyncSuccess: "Pastas sincronizadas com sucesso!", errPerm: "Permissão negada para algumas pastas.", msgFolderAdded: "Pasta adicionada com sucesso!",
         msgFolderDuplicate: "Pasta já adicionada!", errSomeFoldersFailed: "{count} pasta(s) não puderam ser lidas (permissão negada ou removida).",
         errUnsupportedPreview: "Pré-visualização não suportada para este formato (ex: HEIC).", btnDownloadOriginal: "Baixar arquivo original",
+        errUnsupportedVideo: "Este aparelho não reproduz este formato de vídeo.", settingsAnimTouch: "No celular as miniaturas ficam paradas, para carregar mais rápido e não travar.",
         favAdd: "Adicionar aos favoritos", favRemove: "Remover dos favoritos",
         btnCancel: "Cancelar", btnConfirmDelete: "Deletar", btnDelete: "Deletar arquivo",
         confirmDeleteMsg: "Você quer realmente deletar esse arquivo? Ele será deletado do seu computador.",
@@ -160,7 +162,18 @@ function syncGridFavoriteIcon(itemId, isFav) {
     btn.title = isFav ? Lang.t('favRemove') : Lang.t('favAdd');
 }
 
-function renderUnsupportedPreview(container, filename, url) {
+function releaseVideo(video) {
+    video.onerror = null;
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+}
+
+function releaseVideos(box) {
+    box.querySelectorAll('video').forEach(releaseVideo);
+}
+
+function renderUnsupportedPreview(container, filename, url, messageKey = 'errUnsupportedPreview') {
     container.innerHTML = `
         <div class="flex flex-col items-center justify-center gap-2 text-gray-400 p-6 text-center h-full w-full">
             <svg class="w-10 h-10 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -169,7 +182,7 @@ function renderUnsupportedPreview(container, filename, url) {
                 </path>
             </svg>
             <span class="text-xs max-w-full line-clamp-2 [overflow-wrap:anywhere]">${filename}</span>
-            <span class="text-[11px] text-gray-500">${Lang.t('errUnsupportedPreview')}</span>
+            <span class="text-[11px] text-gray-500">${Lang.t(messageKey)}</span>
             <a href="${url}" download="${filename}" class="text-xs text-accent hover:underline">${Lang.t('btnDownloadOriginal')}</a>
         </div>`;
 }
@@ -371,6 +384,7 @@ class RemoteDirectoryHandle {
 const Store = {
     rootHandles: [], profiles: [], currentProfile: null, mediaFilter: 'all', sortMode: 'name', mediaSortMode: 'date-desc', searchTerm: '',
     objectURLs: new Map(), maxCachedURLs: 400, globalMedia: [], animatedThumbs: true, perfMode: false, displayMode: 'grouped',
+    isTouch: window.matchMedia('(hover: none) and (pointer: coarse)').matches,
     favorites: new Set(),
     isRemote: false, remoteToken: null, remoteRoot: null, remoteShareUrl: null,
 
@@ -569,6 +583,107 @@ const FS = {
     }
 };
 
+const VideoPoster = {
+    queue: [], active: 0, limit: 2,
+    async show(img, handle, name) {
+        const url = await this.get(handle, img);
+        if (url === undefined || !img.isConnected) return;
+        const box = img.parentElement;
+        const fallback = () => {
+            const tile = document.createElement('div');
+            tile.className = 'video-fallback w-full h-full bg-gradient-to-br from-gray-800 to-gray-900 flex items-center justify-center p-4';
+            const label = document.createElement('span');
+            label.className = 'text-xs text-gray-400 text-center line-clamp-3 [overflow-wrap:anywhere]';
+            label.textContent = name;
+            tile.appendChild(label);
+            box.classList.remove('skeleton');
+            img.replaceWith(tile);
+        };
+        if (!url) { fallback(); return; }
+        img.onerror = fallback;
+        img.addEventListener('load', () => {
+            img.classList.remove('lazy-hidden');
+            img.classList.add('lazy-loaded');
+            box.classList.remove('skeleton');
+        }, { once: true });
+        img.src = url;
+    },
+    get(handle, owner) {
+        const cached = Store._lruGet(Store.thumbURLs, handle);
+        if (cached) return Promise.resolve(cached);
+        return new Promise(resolve => {
+            this.queue.push({ handle, owner, resolve });
+            this.pump();
+        });
+    },
+    takeNearest() {
+        const distance = job => Math.abs(job.owner.getBoundingClientRect().top - window.innerHeight / 3);
+        let best = 0;
+        for (let i = 1; i < this.queue.length; i++) {
+            if (distance(this.queue[i]) < distance(this.queue[best])) best = i;
+        }
+        return this.queue.splice(best, 1)[0];
+    },
+    pump() {
+        if (Viewer.isOpen || DiscoverMode.isOpen) return;
+        while (this.active < this.limit && this.queue.length) {
+            const job = this.takeNearest();
+            if (!job.owner.isConnected || !job.owner.offsetParent) { job.resolve(undefined); continue; }
+            this.active++;
+            this.capture(job.handle).catch(() => null).then(url => {
+                this.active--;
+                job.resolve(url);
+                this.pump();
+            });
+        }
+    },
+    async capture(handle) {
+        const source = await Store.getObjectURL(handle);
+        return new Promise(resolve => {
+            const video = document.createElement('video');
+            let done = false;
+            const finish = (url) => {
+                if (done) return;
+                done = true;
+                clearTimeout(timer);
+                releaseVideo(video);
+                video.remove();
+                resolve(url);
+            };
+            const timer = setTimeout(() => finish(null), 8000);
+            const draw = () => {
+                if (done || !video.videoWidth) { finish(null); return; }
+                const scale = Math.min(1, 480 / Math.max(video.videoWidth, video.videoHeight));
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+                canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+                try {
+                    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+                    canvas.toBlob(blob => {
+                        if (!blob || done) { finish(null); return; }
+                        const url = URL.createObjectURL(blob);
+                        Store._lruSet(Store.thumbURLs, Store.maxCachedThumbs, handle, url);
+                        finish(url);
+                    }, 'image/jpeg', 0.8);
+                } catch (e) { finish(null); }
+            };
+            video.muted = true;
+            video.playsInline = true;
+            video.preload = 'auto';
+            video.setAttribute('muted', '');
+            video.setAttribute('playsinline', '');
+            video.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-1';
+            video.addEventListener('error', () => finish(null), { once: true });
+            video.addEventListener('loadedmetadata', () => { video.currentTime = Math.min(0.1, (video.duration || 0.2) / 2); }, { once: true });
+            video.addEventListener('seeked', () => setTimeout(draw, 50), { once: true });
+            document.body.appendChild(video);
+            video.src = source;
+            const playing = video.play();
+            if (playing) playing.then(() => video.pause()).catch(() => {});
+        });
+    }
+};
+
 const LazyLoader = {
     observer: null,
     init() {
@@ -587,6 +702,7 @@ const LazyLoader = {
                             if (mediaItem) handle = mediaItem.handle;
                         }
                         if (handle) {
+                            if (el.dataset.poster) { VideoPoster.show(el, handle, mediaItem.name); return; }
                             try {
 
                                 const url = el.tagName === 'IMG' ? await Store.getThumbURL(handle) : await Store.getObjectURL(handle);
@@ -1048,6 +1164,7 @@ const UI = {
         if (Store.dateTo) media = media.filter(m => m.date <= Store.dateTo);
 
         Store.filteredMedia = media;
+        releaseVideos(this.els.mediaContainer);
         this.els.mediaContainer.innerHTML = '';
         const emptyState = document.getElementById('empty-state');
         if (media.length === 0) { emptyState.classList.remove('hidden'); return; }
@@ -1071,11 +1188,13 @@ const UI = {
         } else {
             el.classList.add(randomHeights[index % randomHeights.length]);
         }
-        const videoHoverActive = Store.animatedThumbs && !Store.perfMode;
+        const videoHoverActive = Store.animatedThumbs && !Store.perfMode && !Store.isTouch;
         const dynamicClasses = videoHoverActive ? 'hover:scale-105 transition-transform duration-300' : '';
 
         if (item.type === 'photo') {
             el.innerHTML = `<img data-handle-id="${item.id}" data-context="media" class="w-full h-full object-cover lazy-hidden hover:scale-105 transition-transform duration-300 block">`;
+        } else if (Store.isTouch) {
+            el.innerHTML = `<img data-handle-id="${item.id}" data-context="media" data-poster="1" alt="" class="w-full h-full object-cover lazy-hidden block"><div class="absolute top-2 right-2 bg-black/60 p-1.5 rounded-full text-white backdrop-blur-sm z-10 pointer-events-none"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>`;
         } else {
             const hoverEvents = videoHoverActive ? 'onmouseover="this.play()" onmouseout="this.pause()"' : '';
             el.innerHTML = `<video data-handle-id="${item.id}" data-context="media" preload="metadata" playsinline class="w-full h-full object-cover lazy-hidden block ${dynamicClasses}" muted loop ${hoverEvents}></video><div class="absolute top-2 right-2 bg-black/60 p-1.5 rounded-full text-white backdrop-blur-sm z-10 pointer-events-none"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>`;
@@ -1117,7 +1236,7 @@ const UI = {
         const mediaTag = el.querySelector('img, video');
         if (!cachedRatio) {
             const applyRealRatio = () => {
-                const ratio = item.type === 'photo'
+                const ratio = mediaTag.tagName === 'IMG'
                     ? (mediaTag.naturalWidth && mediaTag.naturalHeight ? mediaTag.naturalWidth / mediaTag.naturalHeight : null)
                     : (mediaTag.videoWidth && mediaTag.videoHeight ? mediaTag.videoWidth / mediaTag.videoHeight : null);
                 if (!ratio) return;
@@ -1125,7 +1244,7 @@ const UI = {
                 el.style.aspectRatio = ratio;
                 Store.cacheDimension(dimKey, ratio);
             };
-            if (item.type === 'photo') {
+            if (mediaTag.tagName === 'IMG') {
                 mediaTag.addEventListener('load', applyRealRatio, { once: true });
             } else {
                 mediaTag.addEventListener('loadeddata', applyRealRatio, { once: true });
@@ -1365,8 +1484,10 @@ const Viewer = {
         this.els.container.classList.remove('active');
         setTimeout(() => {
             this.els.container.classList.add('hidden');
+            releaseVideos(this.els.mediaBox);
             this.els.mediaBox.innerHTML = '';
             document.body.style.overflow = 'auto';
+            VideoPoster.pump();
         }, 300);
     },
     prev() { if (this.currentIndex > 0) { this.currentIndex--; this.renderCurrent(); } },
@@ -1410,6 +1531,7 @@ const Viewer = {
         this.updateTapAreas();
         this.els.counter.textContent = `${this.currentIndex + 1} / ${Store.filteredMedia.length}`;
         this.updateFavoriteIcon();
+        releaseVideos(this.els.mediaBox);
         this.els.mediaBox.innerHTML = `<div class="w-10 h-10 border-4 border-white/30 border-t-white rounded-full animate-spin"></div>`;
         try {
             const url = await Store.getObjectURL(media.handle);
@@ -1423,6 +1545,8 @@ const Viewer = {
                 el.draggable = false;
             } else {
                 el = document.createElement('video');
+                const player = el;
+                el.onerror = () => { if (player.isConnected) renderUnsupportedPreview(this.els.mediaBox, media.name, url, 'errUnsupportedVideo'); };
                 el.src = url;
                 el.controls = true; el.autoplay = true; el.playsInline = true;
                 el.draggable = false;
@@ -1495,8 +1619,10 @@ const DiscoverMode = {
     close() {
         this.isOpen = false;
         this.els.container.classList.add('hidden');
+        releaseVideos(this.els.mediaBox);
         this.els.mediaBox.innerHTML = '';
         document.body.style.overflow = 'auto';
+        VideoPoster.pump();
     },
     prev() { if (this.currentIndex > 0) { this.currentIndex--; this.renderCurrent(); } },
     next() { if (this.currentIndex < Store.globalMedia.length - 1) { this.currentIndex++; this.renderCurrent(); } },
@@ -1505,6 +1631,7 @@ const DiscoverMode = {
         if (!item) return;
         this.els.mediaBox.classList.remove('scale-100', 'opacity-100');
         this.els.mediaBox.classList.add('scale-95', 'opacity-0');
+        releaseVideos(this.els.mediaBox);
         this.els.mediaBox.innerHTML = `<div class="w-10 h-10 border-4 border-orange-500/30 border-t-orange-500 rounded-full animate-spin"></div>`;
         this.els.btnVolume.classList.add('hidden');
         this.els.nameText.textContent = item.profile.name;
@@ -1573,10 +1700,17 @@ const App = {
         document.getElementById('perf-mode-toggle').checked = Store.perfMode;
         document.documentElement.classList.toggle('perf-mode', Store.perfMode);
 
+        if (Store.isTouch) {
+            const hint = document.querySelector('#anim-toggle-block p');
+            hint.dataset.i18n = 'settingsAnimTouch';
+            hint.textContent = Lang.t('settingsAnimTouch');
+            document.getElementById('anim-toggle').disabled = true;
+        }
+
         const syncAnimToggleVisual = () => {
             const animToggle = document.getElementById('anim-toggle');
             const animBlock = document.getElementById('anim-toggle-block');
-            if (Store.perfMode) {
+            if (Store.perfMode || Store.isTouch) {
                 animToggle.checked = false;
                 animBlock.classList.add('opacity-50', 'pointer-events-none');
             } else {
