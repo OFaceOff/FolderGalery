@@ -58,10 +58,12 @@ Duas coisas podem ficar fora desta pasta:
 
 ## Como remover
 
-Feche a janela do servidor e dê dois cliques em `desinstalar.bat`. Ele apaga
-esta pasta e o atalho da Área de Trabalho. A regra do firewall, se existir,
-precisa ser removida manualmente. Se você baixou o pacote pronto pelo site,
-pode apagar também a pasta `FolderGalery-Celular` inteira.
+Feche a janela do servidor e dê dois cliques em `desinstalar.bat`. Ele apaga o
+atalho da Área de Trabalho e, no pacote baixado pelo site, a pasta
+`FolderGalery-Celular` inteira. Só são apagados os arquivos que vieram no
+pacote: se você colocou algo seu dentro da pasta, isso é mantido. Se baixou o
+projeto direto do GitHub, ele apaga só esta pasta do servidor. O arquivo `.zip`
+em Downloads e a regra do firewall, se existir, são removidos manualmente.
 
 ## Sobre segurança
 
