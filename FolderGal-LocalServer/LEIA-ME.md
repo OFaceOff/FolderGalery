@@ -21,6 +21,17 @@ Opcional: rode `criar_atalho.bat` uma vez para colocar um atalho com o
 ícone do Folder Galery na Área de Trabalho, e assim não precisar abrir
 esta pasta toda vez.
 
+## No iPhone, o endereço precisa do `http://`
+
+O QR Code já leva o link completo, começando com `http://`. Se for digitar ou
+colar o endereço, use o link inteiro que aparece no computador. Só os números
+(como `192.168.0.10`) o Safari pode não abrir.
+
+Se o Safari disser que a navegação falhou porque só o HTTPS está ativado, abra o
+link no Chrome (permita o acesso à rede local se ele pedir). Outra opção é ir em
+Ajustes, Apps, Safari e desligar "Aviso de Conexão Não Segura", ligando de novo
+depois.
+
 ## O Windows mostrou um aviso?
 
 É esperado. O Windows pode dizer que os arquivos `.bat` (como `iniciar.bat` e

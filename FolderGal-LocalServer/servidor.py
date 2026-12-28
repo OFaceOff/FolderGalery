@@ -309,6 +309,7 @@ def main():
     print(f'  {url}')
     print()
     print('O celular precisa estar conectado a mesma rede Wi-Fi deste computador.')
+    print('Se for digitar no celular, use o endereco inteiro, comecando com http://')
     print('=' * 60)
 
     servidor = FGServer(('0.0.0.0', porta), FGHandler)
