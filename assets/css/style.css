@@ -52,7 +52,7 @@ body {
 
 .profile-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
     gap: 24px;
 }
 
@@ -94,6 +94,19 @@ body {
 
 .viewer-content:active {
     cursor: grabbing;
+}
+
+#viewer {
+    touch-action: none;
+}
+
+@media (pointer: coarse) {
+
+    input[type="text"],
+    input[type="date"],
+    select {
+        font-size: 16px !important;
+    }
 }
 
 .lazy-hidden {

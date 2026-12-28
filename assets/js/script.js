@@ -50,7 +50,11 @@ const i18n = {
         settingsMobileAccessHint: "View your computer folders on your phone, over the same Wi-Fi network. No files leave your network.",
         settingsMobileAccessDownload: "How it works",
         promoTitle: "Your gallery on your phone", promoText: "View your computer folders on your phone over the same Wi-Fi, without sending anything to the internet.",
-        promoMore: "How it works", promoLater: "Not now", promoClose: "Close"
+        promoMore: "How it works", promoLater: "Not now", promoClose: "Close",
+        splashNoPicker: "This browser cannot open folders from the device. On a computer, use Chrome or Edge. To see your photos on a phone, use access over your Wi-Fi network.",
+        splashMissingToken: "This access has expired or the address is missing its code. Scan the QR Code shown on the computer again.",
+        splashNoPickerLink: "How to access from a phone",
+        pairingTyping: "If you type the address, start with http:// and use the whole link. iPhone may not open just the numbers."
     },
     pt: {
         searchPlaceholder: "Pesquisar...", sortName: "Nome (A-Z)", sortPhotos: "Mais Fotos", sortVideos: "Mais Vídeos", sortTotal: "Mais Arquivos",
@@ -93,7 +97,11 @@ const i18n = {
         settingsMobileAccessHint: "Veja as pastas do seu computador no celular, pela mesma rede Wi-Fi. Nenhum arquivo sai da sua rede.",
         settingsMobileAccessDownload: "Como funciona",
         promoTitle: "Sua galeria no celular", promoText: "Veja as pastas do seu computador no celular, pela mesma rede Wi-Fi, sem enviar nada para a internet.",
-        promoMore: "Como funciona", promoLater: "Agora não", promoClose: "Fechar"
+        promoMore: "Como funciona", promoLater: "Agora não", promoClose: "Fechar",
+        splashNoPicker: "Este navegador não consegue abrir pastas do aparelho. No computador, use o Chrome ou o Edge. Para ver as fotos no celular, use o acesso pela rede Wi-Fi.",
+        splashMissingToken: "Este acesso expirou ou o endereço está sem o código. Escaneie de novo o QR Code que aparece no computador.",
+        splashNoPickerLink: "Como acessar pelo celular",
+        pairingTyping: "Se for digitar o endereço, comece com http:// e use o link inteiro. O iPhone pode não abrir só os números."
     }
 };
 
@@ -133,7 +141,7 @@ function showNotif(msg) {
     const area = document.getElementById('notification-area');
     const notif = document.createElement('div');
     notif.className = 'bg-panel text-white px-4 py-3 rounded-xl shadow-2xl border border-white/10 flex items-center gap-3 transform translate-x-full transition-transform duration-300 pointer-events-auto text-sm font-medium';
-    notif.innerHTML = `<svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg> <span>${msg}</span>`;
+    notif.innerHTML = `<svg class="w-5 h-5 flex-shrink-0 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg> <span class="min-w-0 [overflow-wrap:anywhere]">${msg}</span>`;
     area.appendChild(notif);
     requestAnimationFrame(() => notif.classList.remove('translate-x-full'));
     setTimeout(() => { notif.classList.add('translate-x-full'); setTimeout(() => notif.remove(), 300); }, 3000);
@@ -160,7 +168,7 @@ function renderUnsupportedPreview(container, filename, url) {
                     d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l2.414 2.414a1 1 0 00.707.293H19a2 2 0 012 2v11a2 2 0 01-2 2z">
                 </path>
             </svg>
-            <span class="text-xs line-clamp-1">${filename}</span>
+            <span class="text-xs max-w-full line-clamp-2 [overflow-wrap:anywhere]">${filename}</span>
             <span class="text-[11px] text-gray-500">${Lang.t('errUnsupportedPreview')}</span>
             <a href="${url}" download="${filename}" class="text-xs text-accent hover:underline">${Lang.t('btnDownloadOriginal')}</a>
         </div>`;
@@ -594,7 +602,7 @@ const LazyLoader = {
                                 };
                                 const reveal = () => { el.classList.remove('lazy-hidden'); el.classList.add('lazy-loaded'); el.parentElement.classList.remove('skeleton'); };
                                 el.onerror = onError;
-                                el.src = url;
+                                el.src = el.tagName === 'VIDEO' && handle.directUrl ? `${url}#t=0.001` : url;
                                 if (el.tagName === 'IMG') {
                                     el.addEventListener('load', reveal, { once: true });
                                 } else {
@@ -655,8 +663,11 @@ async function copyText(text) {
     if (navigator.clipboard) return navigator.clipboard.writeText(text);
     const area = document.createElement('textarea');
     area.value = text;
+    area.readOnly = true;
+    area.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
     document.body.appendChild(area);
     area.select();
+    area.setSelectionRange(0, text.length);
     const ok = document.execCommand('copy');
     area.remove();
     if (!ok) throw new Error('copy-failed');
@@ -666,7 +677,7 @@ const MobilePromo = {
     key: 'fg_mobile_promo_seen',
     init() {
         const el = document.getElementById('mobile-promo');
-        if (!el || Store.isRemote || localStorage.getItem(this.key)) return;
+        if (!el || Store.isRemote || !window.showDirectoryPicker || localStorage.getItem(this.key)) return;
         const hidden = ['opacity-0', 'translate-y-4', 'pointer-events-none'];
         const remember = () => localStorage.setItem(this.key, '1');
         const close = () => {
@@ -824,6 +835,7 @@ const UI = {
     },
 
     showLoading(text) {
+        this.homeScroll = 0;
         this.els.splash.classList.add('hidden');
         this.els.home.classList.add('hidden');
         this.els.gallery.classList.add('hidden');
@@ -866,8 +878,12 @@ const UI = {
         }
         this.els.btnSettings.classList.remove('hidden');
         this.renderProfiles();
+        window.scrollTo(0, this.homeScroll);
+        this.homeScroll = 0;
     },
+    homeScroll: 0,
     showGallery(profile) {
+        if (!this.els.home.classList.contains('hidden')) this.homeScroll = window.scrollY;
         Store.currentProfile = profile;
         Store.mediaFilter = 'all';
         Store.mediaSortMode = 'date-desc';
@@ -915,6 +931,7 @@ const UI = {
             avatarContainer.innerHTML = `<div class="w-full h-full bg-gradient-to-br from-gray-800 to-gray-900 flex items-center justify-center text-3xl font-bold text-gray-500">${profile.name.charAt(0)}</div>`;
         }
         this.renderMedia();
+        window.scrollTo(0, 0);
     },
     createProfileCard(profile) {
         const card = document.createElement('div');
@@ -931,7 +948,7 @@ const UI = {
         card.innerHTML = `
             <div class="relative mb-9">${bannerHTML}${avatarHTML}</div>
             <div class="p-4 pt-0">
-                <h3 class="font-bold text-base mb-1.5 line-clamp-1 group-hover:text-accent transition-colors">${profile.name}</h3>
+                <h3 class="font-bold text-base mb-1.5 line-clamp-2 [overflow-wrap:anywhere] group-hover:text-accent transition-colors">${profile.name}</h3>
                 <div class="text-xs text-gray-400 font-medium flex flex-wrap gap-x-3 gap-y-1">
                     <span>${Lang.t('cardMedia', { total: profile.files.length })}</span>
                     <span>${Lang.t('cardPhotos', { photos: profile.photos })}</span>
@@ -1061,7 +1078,7 @@ const UI = {
             el.innerHTML = `<img data-handle-id="${item.id}" data-context="media" class="w-full h-full object-cover lazy-hidden hover:scale-105 transition-transform duration-300 block">`;
         } else {
             const hoverEvents = videoHoverActive ? 'onmouseover="this.play()" onmouseout="this.pause()"' : '';
-            el.innerHTML = `<video data-handle-id="${item.id}" data-context="media" preload="metadata" class="w-full h-full object-cover lazy-hidden block ${dynamicClasses}" muted loop ${hoverEvents}></video><div class="absolute top-2 right-2 bg-black/60 p-1.5 rounded-full text-white backdrop-blur-sm z-10 pointer-events-none"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>`;
+            el.innerHTML = `<video data-handle-id="${item.id}" data-context="media" preload="metadata" playsinline class="w-full h-full object-cover lazy-hidden block ${dynamicClasses}" muted loop ${hoverEvents}></video><div class="absolute top-2 right-2 bg-black/60 p-1.5 rounded-full text-white backdrop-blur-sm z-10 pointer-events-none"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>`;
         }
         const overlay = document.createElement('div');
         overlay.className = 'absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3 pointer-events-none z-10';
@@ -1191,6 +1208,7 @@ const UI = {
 const Viewer = {
     currentIndex: 0, isOpen: false, scale: 1, posX: 0, posY: 0, isDragging: false, startX: 0, startY: 0,
     slideshowActive: false, slideshowInterval: null,
+    pointers: new Map(), pinch: null, swipeStart: null, lastTap: 0, lastPointerType: 'mouse',
     els: {
         container: document.getElementById('viewer'), mediaBox: document.getElementById('viewer-media-container'),
         counter: document.getElementById('viewer-counter'), btnClose: document.getElementById('viewer-close'),
@@ -1248,9 +1266,8 @@ const Viewer = {
         this.els.mediaBox.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom(e.deltaY > 0 ? -0.1 : 0.1); }, { passive: false });
         const isZoomable = (target) => target.tagName === 'IMG' || target.tagName === 'VIDEO';
         this.els.mediaBox.addEventListener('dblclick', (e) => {
-            if (!isZoomable(e.target)) return;
-            if (this.scale > 1) { this.scale = 1; this.posX = 0; this.posY = 0; } else this.scale = 2;
-            this.updateTransform();
+            if (!isZoomable(e.target) || this.lastPointerType === 'touch') return;
+            this.toggleZoom();
         });
         this.els.mediaBox.addEventListener('pointerdown', (e) => {
             if (this.scale <= 1 || !isZoomable(e.target)) return;
@@ -1268,6 +1285,71 @@ const Viewer = {
         });
         window.addEventListener('pointerup', () => { this.isDragging = false; this.els.mediaBox.style.cursor = 'move'; });
         window.addEventListener('pointercancel', () => { this.isDragging = false; this.els.mediaBox.style.cursor = 'move'; });
+        this.initGestures();
+    },
+    initGestures() {
+        const measure = () => {
+            const [a, b] = [...this.pointers.values()];
+            return { dist: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        };
+        this.els.container.addEventListener('pointerdown', (e) => {
+            this.lastPointerType = e.pointerType;
+            if (e.pointerType === 'mouse' || e.target.closest('button')) return;
+            if (e.isPrimary) this.pointers.clear();
+            this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (this.pointers.size === 2) {
+                this.isDragging = false;
+                this.swipeStart = null;
+                this.lastTap = 0;
+                this.pinch = { ...measure(), scale: this.scale, posX: this.posX, posY: this.posY };
+                return;
+            }
+            const onVideoControls = e.target.tagName === 'VIDEO' && e.clientY > e.target.getBoundingClientRect().bottom - 70;
+            this.swipeStart = this.pointers.size === 1 && !onVideoControls ? { x: e.clientX, y: e.clientY, target: e.target } : null;
+        });
+        window.addEventListener('pointermove', (e) => {
+            if (!this.isOpen || !this.pointers.has(e.pointerId)) return;
+            this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (!this.pinch || this.pointers.size !== 2) return;
+            const now = measure();
+            this.scale = Math.min(5, Math.max(1, this.pinch.scale * now.dist / (this.pinch.dist || 1)));
+            this.posX = this.scale === 1 ? 0 : this.pinch.posX + now.x - this.pinch.x;
+            this.posY = this.scale === 1 ? 0 : this.pinch.posY + now.y - this.pinch.y;
+            this.updateTransform();
+        });
+        const release = (e) => {
+            if (!this.pointers.delete(e.pointerId)) return;
+            this.pinch = null;
+            const start = this.swipeStart;
+            this.swipeStart = null;
+            if (e.type === 'pointercancel' || !start || this.pointers.size || this.scale > 1) {
+                if (e.type === 'pointerup' && start && start.target.tagName === 'IMG') this.registerTap(e, start);
+                return;
+            }
+            const dx = e.clientX - start.x;
+            const dy = e.clientY - start.y;
+            if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+                if (dx < 0) this.next(); else this.prev();
+            } else if (start.target.tagName === 'IMG') this.registerTap(e, start);
+        };
+        window.addEventListener('pointerup', release);
+        window.addEventListener('pointercancel', release);
+    },
+    registerTap(e, start) {
+        if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) return;
+        const now = Date.now();
+        if (now - this.lastTap < 300) { this.lastTap = 0; this.toggleZoom(); }
+        else this.lastTap = now;
+    },
+    toggleZoom() {
+        if (this.scale > 1) { this.scale = 1; this.posX = 0; this.posY = 0; } else this.scale = 2;
+        this.updateTransform();
+    },
+    updateTapAreas() {
+        const media = Store.filteredMedia[this.currentIndex];
+        const off = this.scale > 1 || (!!media && media.type === 'video');
+        this.els.areaLeft.classList.toggle('hidden', off);
+        this.els.areaRight.classList.toggle('hidden', off);
     },
     async open(index) {
         this.currentIndex = index; this.isOpen = true;
@@ -1319,11 +1401,13 @@ const Viewer = {
     updateTransform() {
         const el = this.els.mediaBox.firstElementChild;
         if (el) el.style.transform = `translate(${this.posX}px, ${this.posY}px) scale(${this.scale})`;
+        this.updateTapAreas();
     },
     async renderCurrent() {
         const media = Store.filteredMedia[this.currentIndex];
         if (!media) return;
         this.scale = 1; this.posX = 0; this.posY = 0;
+        this.updateTapAreas();
         this.els.counter.textContent = `${this.currentIndex + 1} / ${Store.filteredMedia.length}`;
         this.updateFavoriteIcon();
         this.els.mediaBox.innerHTML = `<div class="w-10 h-10 border-4 border-white/30 border-t-white rounded-full animate-spin"></div>`;
@@ -1340,13 +1424,13 @@ const Viewer = {
             } else {
                 el = document.createElement('video');
                 el.src = url;
-                el.controls = true; el.autoplay = true;
+                el.controls = true; el.autoplay = true; el.playsInline = true;
                 el.draggable = false;
                 el.className = 'max-w-full max-h-full object-contain viewer-content shadow-2xl rounded-lg';
             }
             this.els.mediaBox.appendChild(el);
-            this.els.btnPrev.style.display = this.currentIndex === 0 ? 'none' : 'block';
-            this.els.btnNext.style.display = this.currentIndex === Store.filteredMedia.length - 1 ? 'none' : 'block';
+            this.els.btnPrev.style.display = this.currentIndex === 0 ? 'none' : '';
+            this.els.btnNext.style.display = this.currentIndex === Store.filteredMedia.length - 1 ? 'none' : '';
         } catch (e) { console.error('Erro ao abrir mídia no viewer', e); this.els.mediaBox.innerHTML = `<div class="text-red-400">${Lang.t('errLoad')}</div>`; }
     }
 };
@@ -1449,8 +1533,8 @@ const DiscoverMode = {
                 this.els.avatarBox.classList.remove('skeleton');
                 this.els.avatarBox.innerHTML = `<div class="w-full h-full bg-gradient-to-br from-gray-700 to-gray-900 flex items-center justify-center text-lg font-bold text-gray-400">${item.profile.name.charAt(0)}</div>`;
             }
-            this.els.btnPrev.style.display = this.currentIndex === 0 ? 'none' : 'block';
-            this.els.btnNext.style.display = this.currentIndex === Store.globalMedia.length - 1 ? 'none' : 'block';
+            this.els.btnPrev.style.display = this.currentIndex === 0 ? 'none' : '';
+            this.els.btnNext.style.display = this.currentIndex === Store.globalMedia.length - 1 ? 'none' : '';
         } catch (e) { console.error('Erro ao abrir mídia no Discover Mode', e); this.els.mediaBox.innerHTML = `<div class="text-red-400">${Lang.t('errLoad')}</div>`; }
     }
 };
@@ -1632,7 +1716,11 @@ const App = {
             ConfirmDialog.show(Lang.t('confirmClearAllMsg'), async () => {
                 try { await DB.clearAll(); } catch (e) { console.error('Erro ao limpar IndexedDB', e); }
                 try { localStorage.clear(); } catch (e) { console.error('Erro ao limpar localStorage', e); }
-                try { sessionStorage.clear(); } catch (e) { }
+                try {
+                    const token = sessionStorage.getItem('fg_remote_token');
+                    sessionStorage.clear();
+                    if (token && Store.isRemote) sessionStorage.setItem('fg_remote_token', token);
+                } catch (e) { }
                 if ('caches' in window) {
                     try {
                         const keys = await caches.keys();
@@ -1659,6 +1747,11 @@ const App = {
             return;
         }
 
+        if (!window.showDirectoryPicker) {
+            await this.showUnsupportedSplash();
+            return;
+        }
+
         try {
             const handles = await DB.getHandles();
             if (handles && handles.length > 0) {
@@ -1667,6 +1760,20 @@ const App = {
                 document.getElementById('splash-load-text').textContent = Lang.t('splashLoadPrev', { count: handles.length });
             }
         } catch (e) { console.error('Erro ao carregar pastas salvas', e); }
+    },
+
+    async showUnsupportedSplash(textKey) {
+        ['splash-desc', 'splash-disclaimer', 'btn-splash-select'].forEach(id => document.getElementById(id).classList.add('hidden'));
+        const box = document.getElementById('splash-unsupported');
+        const text = document.getElementById('splash-unsupported-text');
+        box.classList.remove('hidden');
+        box.classList.add('flex');
+        text.textContent = Lang.t(textKey || 'splashNoPicker');
+        if (textKey || window.location.protocol !== 'http:') return;
+        try {
+            const res = await fetch('api/list', { cache: 'no-store' });
+            if (res.status === 401) text.textContent = Lang.t('splashMissingToken');
+        } catch (e) { console.error('Erro ao verificar o servidor local', e); }
     },
 
     async connectRemote(showPairing) {
@@ -1683,6 +1790,7 @@ const App = {
                 showNotif(Lang.t('errNoFolders'));
                 UI.els.loading.classList.add('hidden');
                 UI.els.splash.classList.remove('hidden');
+                if (!window.showDirectoryPicker) this.showUnsupportedSplash('errNoFolders');
             }
             if (showPairing && Store.remoteShareUrl) PairingPanel.show(Store.remoteShareUrl);
         } catch (e) {
@@ -1690,6 +1798,7 @@ const App = {
             showNotif(Lang.t('errRemoteConnect'));
             UI.els.loading.classList.add('hidden');
             UI.els.splash.classList.remove('hidden');
+            if (!window.showDirectoryPicker) this.showUnsupportedSplash();
         }
     },
 
