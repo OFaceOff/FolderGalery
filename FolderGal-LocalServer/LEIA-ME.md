@@ -21,6 +21,18 @@ Opcional: rode `criar_atalho.bat` uma vez para colocar um atalho com o
 ícone do Folder Galery na Área de Trabalho, e assim não precisar abrir
 esta pasta toda vez.
 
+## O Windows mostrou um aviso?
+
+É esperado. O Windows pode dizer que os arquivos `.bat` (como `iniciar.bat` e
+`desinstalar.bat`) são suspeitos ou de fornecedor desconhecido, porque foram
+baixados da internet e não têm assinatura digital. Eles são limpos, sem código
+malicioso, e o código está aberto no
+[GitHub](https://github.com/OFaceOff/FolderGalery/tree/main/FolderGal-LocalServer).
+
+Para continuar, clique em "Mais informações" e depois em "Executar assim mesmo",
+ou no botão "Executar", conforme o aviso que aparecer. Isso vale para o pacote
+baixado do site ou do GitHub do projeto.
+
 ## O que isso instala no computador?
 
 Nenhum programa, serviço, item de inicialização ou pacote via `pip`. O

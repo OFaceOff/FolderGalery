@@ -19,7 +19,7 @@ const TEXT = {
         s1t: "Baixe e extraia",
         s1d: "Clique com o botão direito no .zip e escolha \"Extrair tudo\". Não execute de dentro do .zip.",
         s2t: "Abra o iniciar.bat",
-        s2d: "Entre na pasta FolderGal-LocalServer e dê dois cliques em iniciar.bat. O Windows pode avisar que o arquivo veio da internet.",
+        s2d: "Entre na pasta FolderGal-LocalServer e dê dois cliques em iniciar.bat. Se o Windows mostrar um aviso, siga a orientação acima.",
         s3t: "Escolha a pasta",
         s3d: "Selecione a pasta com as fotos e vídeos que você quer ver no celular.",
         s4t: "Libere no firewall",
@@ -30,13 +30,18 @@ const TEXT = {
         keep1: "Nada é instalado: o servidor usa só o que já vem com o Python.",
         keep2: "Atalho na Área de Trabalho apenas se você rodar criar_atalho.bat.",
         keep3: "O Firewall do Windows pode guardar a permissão dada ao Python. Você pode remover nas configurações do firewall.",
-        keep4: "Para remover, rode desinstalar.bat e apague a pasta extraída.",
+        keep4: "Para remover, rode desinstalar.bat (o mesmo aviso do Windows pode aparecer) e apague a pasta extraída.",
         safeTitle: "Segurança",
         safe1: "O link muda toda vez que o servidor é aberto.",
         safe2: "Quem tiver o link e estiver na mesma rede consegue ver e apagar arquivos da pasta escolhida.",
         safe3: "A conexão dentro da rede não é criptografada. Use só no Wi-Fi de casa e nunca em redes públicas.",
         safe4: "Fechou a janela do servidor, o acesso acaba na hora.",
-        code: "Ver o código antes de executar"
+        code: "Ver o código antes de executar",
+        warnTitle: "O Windows pode mostrar um aviso. Isso é esperado.",
+        warnText: "Ao abrir os arquivos .bat, como iniciar.bat e desinstalar.bat, o Windows pode dizer que são suspeitos ou de fornecedor desconhecido. Isso acontece com arquivos .bat baixados da internet sem assinatura digital. Eles são limpos, não têm código malicioso e o código está aberto no GitHub.",
+        warnHow: "Se aparecer \"O Windows protegeu o computador\", clique em \"Mais informações\" e depois em \"Executar assim mesmo\". Se for um aviso de segurança com o botão \"Executar\", clique nele.",
+        warnOnly: "Vale para o pacote baixado deste site ou do GitHub do projeto.",
+        warnLink: "Conferir os arquivos no GitHub"
     },
     en: {
         title: "Folder Galery on your phone",
@@ -58,7 +63,7 @@ const TEXT = {
         s1t: "Download and extract",
         s1d: "Right-click the .zip and choose \"Extract all\". Do not run it from inside the .zip.",
         s2t: "Open iniciar.bat",
-        s2d: "Go into the FolderGal-LocalServer folder and double-click iniciar.bat. Windows may warn that the file came from the internet.",
+        s2d: "Go into the FolderGal-LocalServer folder and double-click iniciar.bat. If Windows shows a warning, follow the guidance above.",
         s3t: "Pick the folder",
         s3d: "Select the folder with the photos and videos you want to see on your phone.",
         s4t: "Allow it in the firewall",
@@ -69,13 +74,18 @@ const TEXT = {
         keep1: "Nothing is installed: the server only uses what ships with Python.",
         keep2: "A Desktop shortcut only if you run criar_atalho.bat.",
         keep3: "Windows Firewall may keep the permission given to Python. You can remove it in the firewall settings.",
-        keep4: "To remove it, run desinstalar.bat and delete the extracted folder.",
+        keep4: "To remove it, run desinstalar.bat (the same Windows warning may appear) and delete the extracted folder.",
         safeTitle: "Security",
         safe1: "The link changes every time the server is started.",
         safe2: "Anyone with the link on the same network can view and delete files in the chosen folder.",
         safe3: "The connection inside your network is not encrypted. Use it on your home Wi-Fi only, never on public networks.",
         safe4: "Close the server window and access ends right away.",
-        code: "Read the code before running it"
+        code: "Read the code before running it",
+        warnTitle: "Windows may show a warning. That is expected.",
+        warnText: "When you open the .bat files, such as iniciar.bat and desinstalar.bat, Windows may say they are suspicious or from an unknown publisher. This happens with unsigned .bat files downloaded from the internet. They are clean, contain no malicious code and the source is open on GitHub.",
+        warnHow: "If you see \"Windows protected your PC\", click \"More info\" and then \"Run anyway\". If it is a security warning with a \"Run\" button, click it.",
+        warnOnly: "This applies to the package downloaded from this site or from the project GitHub.",
+        warnLink: "Check the files on GitHub"
     }
 };
 
@@ -102,8 +112,8 @@ const PACKAGE_FILES = [
 ];
 
 const START_HERE = {
-    pt: ['Folder Galery no celular', '', '1. Extraia esta pasta do .zip.', '2. Abra a pasta FolderGal-LocalServer.', '3. Dê dois cliques em iniciar.bat.', '4. Escolha a pasta de fotos e vídeos.', '5. Se o Windows perguntar, permita o Python em redes privadas.', '6. Leia o QR Code com o celular, na mesma rede Wi-Fi.', '', 'Para remover: rode desinstalar.bat e apague esta pasta.'],
-    en: ['Folder Galery on your phone', '', '1. Extract this folder from the .zip.', '2. Open the FolderGal-LocalServer folder.', '3. Double-click iniciar.bat.', '4. Pick your photos and videos folder.', '5. If Windows asks, allow Python on private networks.', '6. Scan the QR Code with your phone, on the same Wi-Fi.', '', 'To remove: run desinstalar.bat and delete this folder.']
+    pt: ['Folder Galery no celular', '', '1. Extraia esta pasta do .zip.', '2. Abra a pasta FolderGal-LocalServer.', '3. Dê dois cliques em iniciar.bat.', '4. Escolha a pasta de fotos e vídeos.', '5. Se o Windows perguntar, permita o Python em redes privadas.', '6. Leia o QR Code com o celular, na mesma rede Wi-Fi.', '', 'Para remover: rode desinstalar.bat e apague esta pasta.', '', 'AVISO DO WINDOWS', 'O Windows pode dizer que os arquivos .bat (como iniciar.bat e desinstalar.bat) são suspeitos.', 'Isso é esperado: foram baixados da internet e não têm assinatura digital.', 'Eles são limpos, sem código malicioso, e o código está no GitHub:', 'https://github.com/OFaceOff/FolderGalery/tree/main/FolderGal-LocalServer', 'Para continuar: "Mais informações" e "Executar assim mesmo", ou o botão "Executar".'],
+    en: ['Folder Galery on your phone', '', '1. Extract this folder from the .zip.', '2. Open the FolderGal-LocalServer folder.', '3. Double-click iniciar.bat.', '4. Pick your photos and videos folder.', '5. If Windows asks, allow Python on private networks.', '6. Scan the QR Code with your phone, on the same Wi-Fi.', '', 'To remove: run desinstalar.bat and delete this folder.', '', 'WINDOWS WARNING', 'Windows may say the .bat files (such as iniciar.bat and desinstalar.bat) are suspicious.', 'This is expected: they were downloaded from the internet and are not digitally signed.', 'They are clean, with no malicious code, and the source is on GitHub:', 'https://github.com/OFaceOff/FolderGalery/tree/main/FolderGal-LocalServer', 'To continue: "More info" then "Run anyway", or the "Run" button.']
 };
 
 function currentLang() {
