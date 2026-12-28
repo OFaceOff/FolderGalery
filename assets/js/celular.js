@@ -33,7 +33,7 @@ const TEXT = {
         keep1: "Nada é instalado: o servidor usa só o que já vem com o Python.",
         keep2: "Atalho na Área de Trabalho apenas se você rodar criar_atalho.bat.",
         keep3: "O Firewall do Windows pode guardar a permissão dada ao Python. Você pode remover nas configurações do firewall.",
-        keep4: "Para remover, rode desinstalar.bat (o mesmo aviso do Windows pode aparecer) e apague a pasta extraída.",
+        keep4: "Para remover, rode desinstalar.bat (o mesmo aviso do Windows pode aparecer). Ele apaga toda a pasta baixada; arquivos que você colocar nela são mantidos.",
         safeTitle: "Segurança",
         safe1: "O link muda toda vez que o servidor é aberto.",
         safe2: "Quem tiver o link e estiver na mesma rede consegue ver e apagar arquivos da pasta escolhida.",
@@ -80,7 +80,7 @@ const TEXT = {
         keep1: "Nothing is installed: the server only uses what ships with Python.",
         keep2: "A Desktop shortcut only if you run criar_atalho.bat.",
         keep3: "Windows Firewall may keep the permission given to Python. You can remove it in the firewall settings.",
-        keep4: "To remove it, run desinstalar.bat (the same Windows warning may appear) and delete the extracted folder.",
+        keep4: "To remove it, run desinstalar.bat (the same Windows warning may appear). It deletes the whole downloaded folder; files you added to it are kept.",
         safeTitle: "Security",
         safe1: "The link changes every time the server is started.",
         safe2: "Anyone with the link on the same network can view and delete files in the chosen folder.",
@@ -114,12 +114,13 @@ const PACKAGE_FILES = [
     'FolderGal-LocalServer/desinstalar.bat',
     'FolderGal-LocalServer/icone.ico',
     'FolderGal-LocalServer/servidor.py',
+    'FolderGal-LocalServer/remover.py',
     'FolderGal-LocalServer/LEIA-ME.md'
 ];
 
 const START_HERE = {
-    pt: ['Folder Galery no celular', '', '1. Extraia esta pasta do .zip.', '2. Abra a pasta FolderGal-LocalServer.', '3. Dê dois cliques em iniciar.bat.', '4. Escolha a pasta de fotos e vídeos.', '5. Se o Windows perguntar, permita o Python em redes privadas.', '6. Leia o QR Code com o celular, na mesma rede Wi-Fi.', '', 'NO IPHONE', 'O QR Code já leva o link completo. Se for digitar o endereço, comece com http:// e use o link inteiro.', 'Só os números o Safari pode não abrir. Se ele bloquear por causa do HTTPS, use o Chrome.', '', 'Para remover: rode desinstalar.bat e apague esta pasta.', '', 'AVISO DO WINDOWS', 'O Windows pode dizer que os arquivos .bat (como iniciar.bat e desinstalar.bat) são suspeitos.', 'Isso é esperado: foram baixados da internet e não têm assinatura digital.', 'Eles são limpos, sem código malicioso, e o código está no GitHub:', 'https://github.com/OFaceOff/FolderGalery/tree/main/FolderGal-LocalServer', 'Para continuar: "Mais informações" e "Executar assim mesmo", ou o botão "Executar".'],
-    en: ['Folder Galery on your phone', '', '1. Extract this folder from the .zip.', '2. Open the FolderGal-LocalServer folder.', '3. Double-click iniciar.bat.', '4. Pick your photos and videos folder.', '5. If Windows asks, allow Python on private networks.', '6. Scan the QR Code with your phone, on the same Wi-Fi.', '', 'ON IPHONE', 'The QR Code already carries the full link. If you type the address, start with http:// and use the whole link.', 'Safari may not open just the numbers. If it blocks it because of HTTPS, use Chrome.', '', 'To remove: run desinstalar.bat and delete this folder.', '', 'WINDOWS WARNING', 'Windows may say the .bat files (such as iniciar.bat and desinstalar.bat) are suspicious.', 'This is expected: they were downloaded from the internet and are not digitally signed.', 'They are clean, with no malicious code, and the source is on GitHub:', 'https://github.com/OFaceOff/FolderGalery/tree/main/FolderGal-LocalServer', 'To continue: "More info" then "Run anyway", or the "Run" button.']
+    pt: ['Folder Galery no celular', '', '1. Extraia esta pasta do .zip.', '2. Abra a pasta FolderGal-LocalServer.', '3. Dê dois cliques em iniciar.bat.', '4. Escolha a pasta de fotos e vídeos.', '5. Se o Windows perguntar, permita o Python em redes privadas.', '6. Leia o QR Code com o celular, na mesma rede Wi-Fi.', '', 'NO IPHONE', 'O QR Code já leva o link completo. Se for digitar o endereço, comece com http:// e use o link inteiro.', 'Só os números o Safari pode não abrir. Se ele bloquear por causa do HTTPS, use o Chrome.', '', 'Para remover: feche a janela do servidor e rode desinstalar.bat. Ele apaga esta pasta; arquivos que você colocou aqui são mantidos.', '', 'AVISO DO WINDOWS', 'O Windows pode dizer que os arquivos .bat (como iniciar.bat e desinstalar.bat) são suspeitos.', 'Isso é esperado: foram baixados da internet e não têm assinatura digital.', 'Eles são limpos, sem código malicioso, e o código está no GitHub:', 'https://github.com/OFaceOff/FolderGalery/tree/main/FolderGal-LocalServer', 'Para continuar: "Mais informações" e "Executar assim mesmo", ou o botão "Executar".'],
+    en: ['Folder Galery on your phone', '', '1. Extract this folder from the .zip.', '2. Open the FolderGal-LocalServer folder.', '3. Double-click iniciar.bat.', '4. Pick your photos and videos folder.', '5. If Windows asks, allow Python on private networks.', '6. Scan the QR Code with your phone, on the same Wi-Fi.', '', 'ON IPHONE', 'The QR Code already carries the full link. If you type the address, start with http:// and use the whole link.', 'Safari may not open just the numbers. If it blocks it because of HTTPS, use Chrome.', '', 'To remove: close the server window and run desinstalar.bat. It deletes this folder; files you added here are kept.', '', 'WINDOWS WARNING', 'Windows may say the .bat files (such as iniciar.bat and desinstalar.bat) are suspicious.', 'This is expected: they were downloaded from the internet and are not digitally signed.', 'They are clean, with no malicious code, and the source is on GitHub:', 'https://github.com/OFaceOff/FolderGalery/tree/main/FolderGal-LocalServer', 'To continue: "More info" then "Run anyway", or the "Run" button.']
 };
 
 function currentLang() {
@@ -223,6 +224,8 @@ document.getElementById('btn-download').addEventListener('click', async (event) 
     try {
         const entries = await Promise.all(PACKAGE_FILES.map(async path => ({ name: `${PACKAGE_ROOT}/${path}`, data: await readFile(path) })));
         entries.unshift({ name: `${PACKAGE_ROOT}/${lang === 'pt' ? 'COMECE AQUI' : 'START HERE'}.txt`, data: toCRLF(START_HERE[lang].join('\n')) });
+        const manifest = [...entries.map(entry => entry.name.slice(PACKAGE_ROOT.length + 1)), 'FolderGal-LocalServer/pacote.txt'];
+        entries.push({ name: `${PACKAGE_ROOT}/FolderGal-LocalServer/pacote.txt`, data: toCRLF(manifest.join('\n')) });
         const url = URL.createObjectURL(buildZip(entries));
         const link = document.createElement('a');
         link.href = url;
