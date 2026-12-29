@@ -6,7 +6,7 @@ Visualizador de galeria de mídia que roda inteiramente no navegador. Você apon
 
 - **100% local** — lê os arquivos direto do disco através da File System Access API. Nenhuma mídia é enviada para a internet em nenhum momento.
 - **Sem backend e sem instalação** — é um site estático (HTML, CSS e JavaScript puro). Basta abrir no navegador.
-- **Organização automática** — cada subpasta da raiz selecionada vira um "perfil" com capa, avatar e contagem de fotos/vídeos.
+- **Organização automática** — cada subpasta da raiz selecionada vira um "perfil" com capa, avatar e contagem de fotos/vídeos. Se a pasta não tiver subpastas com mídia, mas tiver fotos ou vídeos soltos, ela mesma vira a galeria.
 - **Busca, ordenação e filtros** — por nome, data, tamanho, tipo de mídia, favoritos e possíveis duplicatas.
 - **Favoritos e exclusão** — marque arquivos como favoritos ou delete-os diretamente da galeria, com confirmação antes de qualquer exclusão permanente.
 - **Modo Descobrir** — navegação em tela cheia no estilo *stories*, misturando mídias de todas as pastas.

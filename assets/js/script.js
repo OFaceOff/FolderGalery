@@ -15,7 +15,7 @@ const i18n = {
         sortMediaSizeDesc: "Largest Size", sortMediaSizeAsc: "Smallest Size", sortMediaRandom: "Random",
         filterAll: "All", filterPhoto: "Photos", filterVideo: "Videos", filterFavorite: "Favorites", filterDuplicate: "Duplicates", btnDiscover: "Discover",
         dateFrom: "From", dateTo: "To", btnFilters: "Filters", filterSortLabel: "Sort by", filterTypeLabel: "Type", filterDateLabel: "Date range", btnClearFilters: "Clear filters",
-        splashWelcome: "Welcome to Folder Galery", splashDesc: "Select a main folder on your computer. Each subfolder will be automatically displayed as a gallery with its media.",
+        splashWelcome: "Welcome to Folder Galery", splashDesc: "Select a main folder on your computer. Each subfolder will be automatically displayed as a gallery with its media. If the folder only has loose photos and videos, the folder itself becomes the gallery.",
         splashBtn: "Select Folder", splashDisclaimer: "Uses the File System Access API. No files are sent to the internet. Everything is processed locally in your browser.",
         splashLoadPrev: "Load {count} saved folder(s)",
         loadingText: "Analyzing folders...", homeTitle: "Found Folders", homeCount: "{count} Folders | {size} GBs",
@@ -50,7 +50,7 @@ const i18n = {
         remoteAddFolder: "Add folder", remoteRemoveFolder: "Stop sharing this folder", remoteUnavailable: "unavailable",
         msgPickOnComputer: "Choose the folder in the window that opened on this computer.", errAddFolder: "Could not add the folder.",
         errFolderDialog: "Could not open the folder window. Drag the folders onto iniciar.bat instead.",
-        splashRemoteEmpty: "No media found in the shared folders. Each subfolder with photos or videos becomes a gallery.",
+        splashRemoteEmpty: "No photos or videos found in the shared folders.",
         pairingMoreFolders: "To share more folders, use the + button at the top of this screen.",
         settingsMobileAccess: "Access from Phone (optional)",
         settingsMobileAccessHint: "View your computer folders on your phone, over the same Wi-Fi network. No files leave your network.",
@@ -68,7 +68,7 @@ const i18n = {
         sortMediaSizeDesc: "Maior Tamanho", sortMediaSizeAsc: "Menor Tamanho", sortMediaRandom: "Aleatório",
         filterAll: "Tudo", filterPhoto: "Fotos", filterVideo: "Vídeos", filterFavorite: "Favoritos", filterDuplicate: "Duplicatas", btnDiscover: "Descobrir",
         dateFrom: "De", dateTo: "Até", btnFilters: "Filtros", filterSortLabel: "Ordenar por", filterTypeLabel: "Tipo", filterDateLabel: "Período", btnClearFilters: "Limpar filtros",
-        splashWelcome: "Bem-vindo ao Folder Galery", splashDesc: "Selecione uma pasta principal do seu computador. Cada subpasta será exibida automaticamente como uma galeria com suas mídias.",
+        splashWelcome: "Bem-vindo ao Folder Galery", splashDesc: "Selecione uma pasta principal do seu computador. Cada subpasta será exibida automaticamente como uma galeria com suas mídias. Se a pasta só tiver fotos e vídeos soltos, ela mesma vira a galeria.",
         splashBtn: "Selecionar Pasta", splashDisclaimer: "Utiliza a File System Access API. Nenhum arquivo é enviado para a internet. Tudo é processado localmente no seu navegador.",
         splashLoadPrev: "Carregar {count} pasta(s) salva(s)",
         loadingText: "Analisando pastas...", homeTitle: "Pastas Encontradas", homeCount: "{count} Pastas | {size} GBs",
@@ -103,7 +103,7 @@ const i18n = {
         remoteAddFolder: "Adicionar pasta", remoteRemoveFolder: "Parar de compartilhar esta pasta", remoteUnavailable: "indisponível",
         msgPickOnComputer: "Escolha a pasta na janela que abriu neste computador.", errAddFolder: "Não foi possível adicionar a pasta.",
         errFolderDialog: "Não foi possível abrir a janela de pastas. Arraste as pastas para cima do iniciar.bat.",
-        splashRemoteEmpty: "Nenhuma mídia encontrada nas pastas compartilhadas. Cada subpasta com fotos ou vídeos vira uma galeria.",
+        splashRemoteEmpty: "Nenhuma foto ou vídeo encontrado nas pastas compartilhadas.",
         pairingMoreFolders: "Para compartilhar mais pastas, use o botão + no topo desta tela.",
         settingsMobileAccess: "Acessar do Celular (opcional)",
         settingsMobileAccessHint: "Veja as pastas do seu computador no celular, pela mesma rede Wi-Fi. Nenhum arquivo sai da sua rede.",
@@ -558,9 +558,13 @@ const FS = {
             const profile = await this.readProfileFolder(entry, rootHandle.name);
             if (profile.files.length > 0) profiles.push(profile);
         }
+        if (profiles.length === 0) {
+            const own = await this.readProfileFolder(rootHandle, rootHandle.name, false);
+            if (own.files.length > 0) profiles.push(own);
+        }
         return profiles;
     },
-    async readProfileFolder(dirHandle, rootName) {
+    async readProfileFolder(dirHandle, rootName, includeSubfolders = true) {
         const profile = { id: uid(), name: dirHandle.name, rootName: rootName, files: [], photos: 0, videos: 0, sizeBytes: 0, avatarHandle: null, bannerHandle: null };
         const mediaHandles = [];
         const promises = [];
@@ -582,7 +586,7 @@ const FS = {
                             }).catch((e) => { console.error('Erro ao ler arquivo', entry.name, e); })
                         );
                     }
-                } else if (entry.kind === 'directory') {
+                } else if (includeSubfolders && entry.kind === 'directory') {
                     const subPath = relPath ? `${relPath}/${entry.name}` : entry.name;
                     subPromises.push(scanFolder(entry, subPath).catch((e) => { console.error('Erro ao ler subpasta', entry.name, e); }));
                 }
