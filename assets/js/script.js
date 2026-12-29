@@ -43,10 +43,15 @@ const i18n = {
         confirmClearAllMsg: "This will erase connected folders, favorites, settings and the browser cache. No files on your PC will be touched. Continue?",
         errDeletePermission: "Permission denied to delete this file.", errDeleteFailed: "Could not delete the file.",
         msgFileDeleted: "File deleted.",
-        remoteRootName: "Local Server", errRemoteConnect: "Could not connect to the local server.",
+        errRemoteConnect: "Could not connect to the local server.",
         pairingTitle: "Access from your phone", pairingHint: "Point your phone's camera at the code below. Your phone needs to be on the same Wi-Fi network as this computer.",
         pairingCopy: "Copy", pairingCopied: "Link copied!", pairingClose: "Got it",
         remoteConnectedLabel: "Connected to local server", remoteShowQr: "Show QR Code",
+        remoteAddFolder: "Add folder", remoteRemoveFolder: "Stop sharing this folder", remoteUnavailable: "unavailable",
+        msgPickOnComputer: "Choose the folder in the window that opened on this computer.", errAddFolder: "Could not add the folder.",
+        errFolderDialog: "Could not open the folder window. Drag the folders onto iniciar.bat instead.",
+        splashRemoteEmpty: "No media found in the shared folders. Each subfolder with photos or videos becomes a gallery.",
+        pairingMoreFolders: "To share more folders, use the + button at the top of this screen.",
         settingsMobileAccess: "Access from Phone (optional)",
         settingsMobileAccessHint: "View your computer folders on your phone, over the same Wi-Fi network. No files leave your network.",
         settingsMobileAccessDownload: "How it works",
@@ -91,10 +96,15 @@ const i18n = {
         confirmClearAllMsg: "Isso vai apagar pastas conectadas, favoritos, configurações e o cache do navegador. Nenhum arquivo do seu PC será tocado. Continuar?",
         errDeletePermission: "Permissão negada para deletar esse arquivo.", errDeleteFailed: "Não foi possível deletar o arquivo.",
         msgFileDeleted: "Arquivo deletado.",
-        remoteRootName: "Servidor Local", errRemoteConnect: "Não foi possível conectar ao servidor local.",
+        errRemoteConnect: "Não foi possível conectar ao servidor local.",
         pairingTitle: "Acessar pelo celular", pairingHint: "Aponte a câmera do celular para o código abaixo. O celular precisa estar na mesma rede Wi-Fi deste computador.",
         pairingCopy: "Copiar", pairingCopied: "Link copiado!", pairingClose: "Entendi",
         remoteConnectedLabel: "Conectado ao servidor local", remoteShowQr: "Ver QR Code",
+        remoteAddFolder: "Adicionar pasta", remoteRemoveFolder: "Parar de compartilhar esta pasta", remoteUnavailable: "indisponível",
+        msgPickOnComputer: "Escolha a pasta na janela que abriu neste computador.", errAddFolder: "Não foi possível adicionar a pasta.",
+        errFolderDialog: "Não foi possível abrir a janela de pastas. Arraste as pastas para cima do iniciar.bat.",
+        splashRemoteEmpty: "Nenhuma mídia encontrada nas pastas compartilhadas. Cada subpasta com fotos ou vídeos vira uma galeria.",
+        pairingMoreFolders: "Para compartilhar mais pastas, use o botão + no topo desta tela.",
         settingsMobileAccess: "Acessar do Celular (opcional)",
         settingsMobileAccessHint: "Veja as pastas do seu computador no celular, pela mesma rede Wi-Fi. Nenhum arquivo sai da sua rede.",
         settingsMobileAccessDownload: "Como funciona",
@@ -332,6 +342,11 @@ const RemoteFS = {
     token: null,
     apiUrl(kind, relPath) {
         return `/api/${kind}?path=${encodeURIComponent(relPath)}&token=${encodeURIComponent(this.token)}`;
+    },
+    async request(kind, method = 'GET', extra = '') {
+        const res = await fetch(`/api/${kind}?token=${encodeURIComponent(this.token)}${extra}`, { method, cache: 'no-store' });
+        if (!res.ok) throw new Error(`remote-${kind}-failed`);
+        return res.json();
     }
 };
 
@@ -386,7 +401,7 @@ const Store = {
     objectURLs: new Map(), maxCachedURLs: 400, globalMedia: [], animatedThumbs: true, perfMode: false, displayMode: 'grouped',
     isTouch: window.matchMedia('(hover: none) and (pointer: coarse)').matches,
     favorites: new Set(),
-    isRemote: false, remoteToken: null, remoteRoot: null, remoteShareUrl: null,
+    isRemote: false, remoteToken: null, remoteRoots: [], canManage: false, remoteShareUrl: null,
 
     thumbURLs: new Map(), maxCachedThumbs: 400,
 
@@ -479,6 +494,24 @@ const Store = {
 
     favKey(profile, item) {
         return `${profile.rootName}::${profile.name}::${item.path}`;
+    },
+    async migrateRemoteFavorites() {
+        const oldRoots = ['Servidor Local', 'Local Server'];
+        if (![...this.favorites].some(key => oldRoots.some(root => key.startsWith(`${root}::`)))) return;
+        let changed = false;
+        for (const profile of this.profiles) {
+            for (const item of profile.files) {
+                for (const root of oldRoots) {
+                    const oldKey = `${root}::${profile.name}::${item.path}`;
+                    if (!this.favorites.has(oldKey)) continue;
+                    this.favorites.delete(oldKey);
+                    this.favorites.add(this.favKey(profile, item));
+                    changed = true;
+                }
+            }
+        }
+        if (!changed) return;
+        try { await DB.saveFavorites([...this.favorites]); } catch (e) { console.error('Erro ao salvar favorito', e); }
     },
     isFavorite(profile, item) {
         return this.favorites.has(this.favKey(profile, item));
@@ -851,6 +884,8 @@ const PairingPanel = {
         if (!this.els.modal || !url) return;
         this.els.urlText.textContent = url;
         this.els.qr.innerHTML = '';
+        const manageHint = document.getElementById('pairing-manage-hint');
+        if (manageHint) manageHint.classList.toggle('hidden', !Store.canManage);
         try {
             await this.loadLib();
             const qr = window.qrcode(0, 'M');
@@ -988,7 +1023,7 @@ const UI = {
         this.closeFiltersPanel();
         this.els.btnBack.classList.add('hidden');
         this.els.btnDiscover.classList.remove('hidden');
-        if (!Store.isRemote) {
+        if (!Store.isRemote || Store.canManage) {
             this.els.btnAddFolder.classList.remove('hidden');
             this.els.btnReload.classList.remove('hidden');
         }
@@ -1306,7 +1341,9 @@ const UI = {
         const active = Store.mediaFilter !== 'all' || !!Store.dateFrom || !!Store.dateTo;
         this.els.filtersActiveDot.classList.toggle('hidden', !active);
     },
+    settingsTimer: null,
     toggleSettings(show) {
+        clearTimeout(this.settingsTimer);
         if (show) {
             this.els.settingsModal.classList.remove('hidden');
             this.els.settingsModal.classList.add('flex');
@@ -1316,7 +1353,7 @@ const UI = {
         } else {
             this.els.settingsModal.classList.add('opacity-0');
             this.els.settingsModal.querySelector('div').classList.add('scale-95');
-            setTimeout(() => {
+            this.settingsTimer = setTimeout(() => {
                 this.els.settingsModal.classList.add('hidden');
                 this.els.settingsModal.classList.remove('flex');
             }, 300);
@@ -1680,7 +1717,6 @@ const App = {
             Store.remoteToken = tokenFromUrl;
             RemoteFS.token = tokenFromUrl;
             sessionStorage.setItem('fg_remote_token', tokenFromUrl);
-            Store.remoteRoot = new RemoteDirectoryHandle(Lang.t('remoteRootName'), '');
             remoteShareUrl = `${window.location.origin}${window.location.pathname}?token=${encodeURIComponent(tokenFromUrl)}`;
             Store.remoteShareUrl = remoteShareUrl;
             history.replaceState(null, '', window.location.pathname + window.location.hash);
@@ -1910,13 +1946,38 @@ const App = {
         } catch (e) { console.error('Erro ao verificar o servidor local', e); }
     },
 
+    applyRemoteState(data) {
+        Store.remoteRoots = data.roots || [];
+        Store.canManage = !!data.manage;
+    },
+
     async connectRemote(showPairing) {
         UI.showLoading(Lang.t('loadingText'));
+        UI.toggleSettings(false);
         try {
-            const subProfiles = await FS.analyzeProfiles(Store.remoteRoot, (msg) => {
-                UI.els.loadingText.textContent = msg;
-            });
-            Store.profiles = subProfiles;
+            this.applyRemoteState(await RemoteFS.request('roots'));
+            Store.clearObjectURLs();
+            Store.profiles = [];
+            let profiles = [];
+            let failedCount = 0;
+            let totalFolderCount = 0;
+            for (const root of Store.remoteRoots) {
+                if (!root.available) { failedCount++; continue; }
+                const prefix = Store.remoteRoots.length > 1 ? `${root.name}: ` : '';
+                try {
+                    const found = await FS.analyzeProfiles(new RemoteDirectoryHandle(root.name, String(root.id)), (msg) => {
+                        UI.els.loadingText.textContent = prefix + msg;
+                    }, (count) => {
+                        totalFolderCount += count;
+                        UI.updateLoadingWarning(totalFolderCount);
+                    });
+                    profiles = profiles.concat(found);
+                } catch (e) { console.error('Erro ao ler pasta compartilhada', root.name, e); failedCount++; }
+            }
+            Store.profiles = profiles;
+            await Store.migrateRemoteFavorites();
+            if (failedCount > 0) showNotif(Lang.t('errSomeFoldersFailed', { count: failedCount }));
+
             if (Store.profiles.length > 0) {
                 UI.showHome();
                 this.updateSettingsFolderList();
@@ -1924,7 +1985,8 @@ const App = {
                 showNotif(Lang.t('errNoFolders'));
                 UI.els.loading.classList.add('hidden');
                 UI.els.splash.classList.remove('hidden');
-                if (!window.showDirectoryPicker) this.showUnsupportedSplash('errNoFolders');
+                if (Store.canManage) this.showManageSplash();
+                else if (!window.showDirectoryPicker) this.showUnsupportedSplash('errNoFolders');
             }
             if (showPairing && Store.remoteShareUrl) PairingPanel.show(Store.remoteShareUrl);
         } catch (e) {
@@ -1934,6 +1996,76 @@ const App = {
             UI.els.splash.classList.remove('hidden');
             if (!window.showDirectoryPicker) this.showUnsupportedSplash();
         }
+    },
+
+    showManageSplash() {
+        const desc = document.getElementById('splash-desc');
+        desc.dataset.i18n = 'splashRemoteEmpty';
+        desc.textContent = Lang.t('splashRemoteEmpty');
+        const button = document.getElementById('btn-splash-select');
+        button.dataset.i18n = 'remoteAddFolder';
+        button.textContent = Lang.t('remoteAddFolder');
+        document.getElementById('splash-disclaimer').classList.add('hidden');
+    },
+
+    async addRemoteFolder() {
+        if (this.addingFolder) return;
+        this.addingFolder = true;
+        UI.toggleSettings(false);
+        showNotif(Lang.t('msgPickOnComputer'));
+        try {
+            const data = await RemoteFS.request('roots/add', 'POST');
+            if (!data.dialog) showNotif(Lang.t('errFolderDialog'));
+            else if (data.duplicate) showNotif(Lang.t('msgFolderDuplicate'));
+            else if (data.added) {
+                showNotif(Lang.t('msgFolderAdded'));
+                await this.connectRemote(false);
+            }
+        } catch (e) {
+            console.error('Erro ao adicionar pasta no servidor local', e);
+            showNotif(Lang.t('errAddFolder'));
+        } finally {
+            this.addingFolder = false;
+        }
+    },
+
+    async removeRemoteFolder(root) {
+        try {
+            await RemoteFS.request('roots/remove', 'POST', `&id=${encodeURIComponent(root.id)}`);
+            await this.connectRemote(false);
+        } catch (e) {
+            console.error('Erro ao remover pasta do servidor local', e);
+            showNotif(Lang.t('errRemoteConnect'));
+        }
+    },
+
+    appendRemoteFolderList(list) {
+        const canRemove = Store.canManage && Store.remoteRoots.length > 1;
+        Store.remoteRoots.forEach((root) => {
+            const item = document.createElement('div');
+            item.className = 'flex items-center justify-between bg-darker border border-white/5 px-3 py-2 rounded-lg';
+            const name = document.createElement('span');
+            name.className = 'text-xs text-gray-300 font-medium truncate flex-1 pr-2';
+            name.textContent = root.available ? root.name : `${root.name} (${Lang.t('remoteUnavailable')})`;
+            name.title = root.path || root.name;
+            item.appendChild(name);
+            if (canRemove) {
+                const button = document.createElement('button');
+                button.className = 'text-red-400 hover:text-red-300 p-1 flex-shrink-0';
+                button.title = Lang.t('remoteRemoveFolder');
+                button.setAttribute('aria-label', Lang.t('remoteRemoveFolder'));
+                button.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>`;
+                button.onclick = () => this.removeRemoteFolder(root);
+                item.appendChild(button);
+            }
+            list.appendChild(item);
+        });
+        if (!Store.canManage) return;
+        const add = document.createElement('button');
+        add.className = 'w-full border border-dashed border-white/15 hover:border-accent/60 text-accent rounded-lg px-3 py-2 text-xs font-semibold transition-colors';
+        add.textContent = `+ ${Lang.t('remoteAddFolder')}`;
+        add.onclick = () => this.addRemoteFolder();
+        list.appendChild(add);
     },
 
     updateSettingsFolderList() {
@@ -1949,6 +2081,7 @@ const App = {
                 <button class="text-accent hover:text-white p-1 flex-shrink-0 text-xs font-semibold whitespace-nowrap">${Lang.t('remoteShowQr')}</button>`;
             row.querySelector('button').onclick = () => PairingPanel.show(Store.remoteShareUrl);
             list.appendChild(row);
+            this.appendRemoteFolderList(list);
             return;
         }
         if (Store.rootHandles.length === 0) {
@@ -1989,6 +2122,7 @@ const App = {
     },
 
     async handleFolderSelection(isFirstLoad = false) {
+        if (Store.isRemote) return this.addRemoteFolder();
         const dirHandle = await FS.selectDirectory();
         if (!dirHandle) return;
 
@@ -2008,6 +2142,10 @@ const App = {
     },
 
     async syncFolder() {
+        if (Store.isRemote) {
+            await this.connectRemote(false);
+            return showNotif(Lang.t('msgSyncSuccess'));
+        }
         if (Store.rootHandles.length === 0) return;
         await this.processAllFolders();
         showNotif(Lang.t('msgSyncSuccess'));

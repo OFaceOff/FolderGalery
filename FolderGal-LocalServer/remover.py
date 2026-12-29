@@ -11,6 +11,7 @@ SERVER_FILES = (
     'iniciar.bat', 'criar_atalho.bat', 'desinstalar.bat', 'icone.ico',
     'servidor.py', 'LEIA-ME.md', 'remover.py', 'pacote.txt',
 )
+GENERATED_FILES = ('folders.json', 'folders.tmp')
 
 
 def dentro_da_raiz(rel):
@@ -42,7 +43,9 @@ def apagar_pasta_vazia(caminho):
 
 def main():
     if (ROOT / '.git').exists():
-        print('Esta e a pasta do projeto (Git). Nenhum arquivo foi apagado.')
+        for nome in GENERATED_FILES:
+            apagar_arquivo(SERVER_DIR / nome)
+        print('Esta e a pasta do projeto (Git). Os arquivos do projeto foram mantidos.')
         return 0
 
     pacote = MANIFEST.is_file()
@@ -50,6 +53,7 @@ def main():
         lista = MANIFEST.read_text(encoding='utf-8').splitlines()
     else:
         lista = [f'{SERVER_DIR.name}/{nome}' for nome in SERVER_FILES]
+    lista += [f'{SERVER_DIR.name}/{nome}' for nome in GENERATED_FILES]
 
     arquivos = [d for d in (dentro_da_raiz(linha.strip()) for linha in lista if linha.strip()) if d]
     pastas = {SERVER_DIR, SERVER_DIR / '__pycache__'}

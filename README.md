@@ -26,7 +26,7 @@ Nenhum dado é enviado a servidores externos: o acesso à pasta e o cache de pre
 
 ### Acessando pelo celular (opcional)
 
-A File System Access API não existe em navegadores de celular, então o celular não consegue abrir uma pasta local diretamente. Para contornar isso sem enviar seus arquivos para fora da sua rede, o projeto inclui um pequeno servidor local opcional em [`FolderGal-LocalServer`](FolderGal-LocalServer). A página [`celular.html`](celular.html) explica o passo a passo e gera o pacote para download. Rode o servidor no computador (Windows com Python 3), escaneie o QR Code que aparece no próprio site e acesse a galeria pelo celular, na mesma rede Wi-Fi. Veja o [LEIA-ME](FolderGal-LocalServer/LEIA-ME.md) para detalhes, incluindo como remover tudo.
+A File System Access API não existe em navegadores de celular, então o celular não consegue abrir uma pasta local diretamente. Para contornar isso sem enviar seus arquivos para fora da sua rede, o projeto inclui um pequeno servidor local opcional em [`FolderGal-LocalServer`](FolderGal-LocalServer). A página [`celular.html`](celular.html) explica o passo a passo e gera o pacote para download. Rode o servidor no computador (Windows com Python 3), escaneie o QR Code que aparece no próprio site e acesse a galeria pelo celular, na mesma rede Wi-Fi. Dá para compartilhar várias pastas ao mesmo tempo. Veja o [LEIA-ME](FolderGal-LocalServer/LEIA-ME.md) para detalhes, incluindo como remover tudo.
 
 ## Requisitos
 

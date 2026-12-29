@@ -8,7 +8,8 @@ tudo acontece dentro da sua própria rede local.
 ## Como usar
 
 1. Dê dois cliques em `iniciar.bat`.
-2. Escolha a pasta com as fotos e vídeos que deseja compartilhar.
+2. Na primeira vez, escolha a pasta com as fotos e vídeos que deseja
+   compartilhar.
 3. O navegador vai abrir sozinho no computador mostrando um QR Code dentro
    do próprio site.
 4. Aponte a câmera do celular para o QR Code (celular na mesma Wi-Fi).
@@ -20,6 +21,21 @@ funciona. Fechar a janela (ou apertar `Ctrl+C`) encerra tudo na hora.
 Opcional: rode `criar_atalho.bat` uma vez para colocar um atalho com o
 ícone do Folder Galery na Área de Trabalho, e assim não precisar abrir
 esta pasta toda vez.
+
+## Mais de uma pasta
+
+No site que abre no computador, clique no botão **+** no topo (ou em
+Configurações, "Adicionar pasta"). A janela de escolha abre no próprio
+computador. Para parar de compartilhar uma pasta, clique no **X** ao lado dela
+nas Configurações; nenhum arquivo é apagado, e pelo menos uma pasta continua na
+lista.
+
+No celular, atualize a página para ver as mudanças. Só o computador consegue
+adicionar ou remover pastas.
+
+O servidor lembra a lista e abre as mesmas pastas na próxima vez, sem perguntar.
+Outra forma de escolher é arrastar uma ou várias pastas para cima do
+`iniciar.bat` (ou do atalho): a lista passa a ser a das pastas arrastadas.
 
 ## No iPhone, o endereço precisa do `http://`
 
@@ -49,6 +65,9 @@ baixado do site ou do GitHub do projeto.
 Nenhum programa, serviço, item de inicialização ou pacote via `pip`. O
 servidor usa só a biblioteca padrão do Python, que precisa estar instalado.
 
+A lista de pastas compartilhadas é salva no arquivo `folders.json`, aqui
+dentro, e é apagada pelo `desinstalar.bat`.
+
 Duas coisas podem ficar fora desta pasta:
 
 - o atalho na Área de Trabalho, se você rodar `criar_atalho.bat`;
@@ -69,7 +88,7 @@ em Downloads e a regra do firewall, se existir, são removidos manualmente.
 
 O link de acesso tem um código novo a cada vez que o servidor é aberto. Quem
 não tiver o link não consegue ver os arquivos. Qualquer aparelho na mesma
-rede que obtiver o link consegue acessar e apagar arquivos da pasta escolhida
-enquanto o servidor estiver ligado, e o tráfego dentro da rede não é
+rede que obtiver o link consegue acessar e apagar arquivos das pastas
+compartilhadas enquanto o servidor estiver ligado, e o tráfego dentro da rede não é
 criptografado. Use apenas em uma rede de sua confiança e feche a janela do
 servidor quando terminar.

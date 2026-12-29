@@ -1,10 +1,12 @@
 import http.server
+import itertools
 import json
 import mimetypes
 import os
 import secrets
 import socket
 import socketserver
+import subprocess
 import sys
 import threading
 import time
@@ -17,8 +19,15 @@ SITE_DIR = SCRIPT_DIR.parent
 PORT_RANGE_START = 8923
 PORT_RANGE_END = 8990
 
+CONFIG_FILE = SCRIPT_DIR / 'folders.json'
+CONFIG_TEMP = SCRIPT_DIR / 'folders.tmp'
+TITULO_JANELA = 'Escolha a pasta de fotos e vídeos para compartilhar'
+
 TOKEN = secrets.token_urlsafe(24)
-SHARE_DIR = None
+PASTAS = {}
+NOVO_ID = itertools.count()
+TRAVA = threading.Lock()
+TRAVA_JANELA = threading.Lock()
 
 EXTRA_MIME_TYPES = {
     '.webp': 'image/webp',
@@ -37,15 +46,108 @@ for ext, mt in EXTRA_MIME_TYPES.items():
     mimetypes.add_type(mt, ext)
 
 
+def abrir_janela_de_pasta():
+    import tkinter
+    from tkinter import filedialog
+    root = tkinter.Tk()
+    root.withdraw()
+    root.attributes('-topmost', True)
+    root.lift()
+    root.focus_force()
+    caminho = filedialog.askdirectory(parent=root, title=TITULO_JANELA)
+    root.destroy()
+    return caminho or ''
+
+
+def pedir_pasta_em_outro_processo():
+    try:
+        saida = subprocess.run(
+            [sys.executable, '-B', str(Path(__file__).resolve()), '--pick-folder'],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+        )
+    except OSError:
+        return False, None
+    if saida.returncode != 0:
+        return False, None
+    caminho = saida.stdout.decode('utf-8', 'replace')
+    return True, Path(caminho) if caminho else None
+
+
+def mesma_pasta(a, b):
+    return os.path.normcase(str(a)) == os.path.normcase(str(b))
+
+
+def adicionar_pasta(pasta):
+    try:
+        pasta = Path(pasta).resolve()
+    except OSError:
+        pasta = Path(pasta).absolute()
+    with TRAVA:
+        if any(mesma_pasta(pasta, outra) for outra in PASTAS.values()):
+            return False
+        PASTAS[next(NOVO_ID)] = pasta
+    return True
+
+
+def remover_pasta(identificador):
+    with TRAVA:
+        if identificador not in PASTAS or len(PASTAS) <= 1:
+            return False
+        del PASTAS[identificador]
+    return True
+
+
+def listar_pastas(com_caminho):
+    with TRAVA:
+        pastas = list(PASTAS.items())
+    nomes = set()
+    lista = []
+    for identificador, pasta in pastas:
+        base = pasta.name or str(pasta).rstrip('\\/') or str(pasta)
+        nome = base
+        numero = 2
+        while nome.lower() in nomes:
+            nome = f'{base} ({numero})'
+            numero += 1
+        nomes.add(nome.lower())
+        item = {'id': identificador, 'name': nome, 'available': pasta.is_dir()}
+        if com_caminho:
+            item['path'] = str(pasta)
+        lista.append(item)
+    return lista
+
+
+def carregar_pastas():
+    try:
+        dados = json.loads(CONFIG_FILE.read_text(encoding='utf-8-sig'))
+        return [Path(p) for p in dados['folders'] if isinstance(p, str) and p.strip()]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+
+
+def salvar_pastas():
+    with TRAVA:
+        lista = [str(pasta) for pasta in PASTAS.values()]
+        try:
+            CONFIG_TEMP.write_text(json.dumps({'folders': lista}, ensure_ascii=False, indent=2), encoding='utf-8')
+            os.replace(CONFIG_TEMP, CONFIG_FILE)
+        except OSError:
+            pass
+
+
+def eh_arquivo_de_configuracao(caminho):
+    for protegido in (CONFIG_FILE, CONFIG_TEMP):
+        try:
+            if os.path.samefile(caminho, protegido):
+                return True
+        except OSError:
+            continue
+    return False
+
+
 def escolher_pasta():
     try:
-        import tkinter
-        from tkinter import filedialog
-        root = tkinter.Tk()
-        root.withdraw()
-        root.attributes('-topmost', True)
-        caminho = filedialog.askdirectory(title='Escolha a pasta de fotos e vídeos para compartilhar')
-        root.destroy()
+        caminho = abrir_janela_de_pasta()
         if caminho:
             return Path(caminho)
     except Exception:
@@ -100,6 +202,19 @@ def caminho_seguro(base, rel_path):
     return destino
 
 
+def localizar(rel_path):
+    raiz, _, resto = (rel_path or '').replace('\\', '/').partition('/')
+    try:
+        identificador = int(raiz)
+    except ValueError:
+        return None
+    with TRAVA:
+        base = PASTAS.get(identificador)
+    if base is None:
+        return None
+    return caminho_seguro(base, resto)
+
+
 class FGHandler(http.server.BaseHTTPRequestHandler):
     server_version = 'FolderGaleryLocalServer/1.0'
     protocol_version = 'HTTP/1.1'
@@ -120,12 +235,65 @@ class FGHandler(http.server.BaseHTTPRequestHandler):
         token_recebido = query.get('token', [''])[0]
         return secrets.compare_digest(token_recebido, TOKEN)
 
+    def _do_computador(self):
+        ip = self.client_address[0]
+        return ip.startswith('127.') or ip == self.connection.getsockname()[0]
+
+    def _estado_das_pastas(self, **extras):
+        local = self._do_computador()
+        return {'roots': listar_pastas(local), 'manage': local, **extras}
+
+    def _tratar_api_roots(self, query):
+        if not self._token_valido(query):
+            self._enviar_json(401, {'erro': 'token invalido'})
+            return
+        self._enviar_json(200, self._estado_das_pastas())
+
+    def _pode_gerenciar(self, query):
+        if not self._token_valido(query):
+            self._enviar_json(401, {'erro': 'token invalido'})
+            return False
+        if not self._do_computador():
+            self._enviar_json(403, {'erro': 'disponivel apenas no computador'})
+            return False
+        return True
+
+    def _tratar_api_roots_add(self, query):
+        if not self._pode_gerenciar(query):
+            return
+        if not TRAVA_JANELA.acquire(blocking=False):
+            self._enviar_json(409, {'erro': 'a janela de pastas ja esta aberta'})
+            return
+        try:
+            abriu, pasta = pedir_pasta_em_outro_processo()
+        finally:
+            TRAVA_JANELA.release()
+        adicionada = bool(pasta and pasta.is_dir() and adicionar_pasta(pasta))
+        if adicionada:
+            salvar_pastas()
+            print(f'Pasta adicionada: {pasta}', flush=True)
+        self._enviar_json(200, self._estado_das_pastas(
+            dialog=abriu, added=adicionada, duplicate=bool(pasta) and pasta.is_dir() and not adicionada))
+
+    def _tratar_api_roots_remove(self, query):
+        if not self._pode_gerenciar(query):
+            return
+        try:
+            identificador = int(query.get('id', [''])[0])
+        except ValueError:
+            identificador = -1
+        removida = remover_pasta(identificador)
+        if removida:
+            salvar_pastas()
+            print('Pasta removida do compartilhamento.', flush=True)
+        self._enviar_json(200, self._estado_das_pastas(removed=removida))
+
     def _tratar_api_list(self, query):
         if not self._token_valido(query):
             self._enviar_json(401, {'erro': 'token invalido'})
             return
         rel = query.get('path', [''])[0]
-        destino = caminho_seguro(SHARE_DIR, rel)
+        destino = localizar(rel)
         if destino is None or not destino.is_dir():
             self._enviar_json(404, {'erro': 'pasta nao encontrada'})
             return
@@ -156,7 +324,7 @@ class FGHandler(http.server.BaseHTTPRequestHandler):
             self._enviar_json(401, {'erro': 'token invalido'})
             return
         rel = query.get('path', [''])[0]
-        destino = caminho_seguro(SHARE_DIR, rel)
+        destino = localizar(rel)
         if destino is None or not destino.is_file():
             self._enviar_json(404, {'erro': 'arquivo nao encontrado'})
             return
@@ -217,7 +385,7 @@ class FGHandler(http.server.BaseHTTPRequestHandler):
             self._enviar_json(401, {'erro': 'token invalido'})
             return
         rel = query.get('path', [''])[0]
-        destino = caminho_seguro(SHARE_DIR, rel)
+        destino = localizar(rel)
         if destino is None or not destino.is_file():
             self._enviar_json(404, {'erro': 'arquivo nao encontrado'})
             return
@@ -234,6 +402,9 @@ class FGHandler(http.server.BaseHTTPRequestHandler):
             rel = 'index.html'
         oculto = any(p.startswith('.') for p in rel.replace('\\', '/').split('/'))
         destino = None if oculto else caminho_seguro(SITE_DIR, rel)
+        if destino is not None and (eh_arquivo_de_configuracao(destino) or any(
+                p.startswith('.') for p in destino.relative_to(SITE_DIR.resolve()).parts)):
+            destino = None
         if destino is None or not destino.is_file():
             self.send_response(404)
             self.send_header('Content-Type', 'text/plain; charset=utf-8')
@@ -256,12 +427,32 @@ class FGHandler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         partes = urllib.parse.urlsplit(self.path)
         query = urllib.parse.parse_qs(partes.query)
-        if partes.path == '/api/list':
+        if partes.path == '/api/roots':
+            self._tratar_api_roots(query)
+        elif partes.path == '/api/list':
             self._tratar_api_list(query)
         elif partes.path == '/api/file':
             self._tratar_api_file_get(query)
         else:
             self._servir_estatico(partes.path)
+
+    def do_POST(self):
+        try:
+            tamanho = int(self.headers.get('Content-Length') or 0)
+        except ValueError:
+            tamanho = -1
+        if 0 < tamanho <= 65536:
+            self.rfile.read(tamanho)
+        elif tamanho:
+            self.close_connection = True
+        partes = urllib.parse.urlsplit(self.path)
+        query = urllib.parse.parse_qs(partes.query)
+        if partes.path == '/api/roots/add':
+            self._tratar_api_roots_add(query)
+        elif partes.path == '/api/roots/remove':
+            self._tratar_api_roots_remove(query)
+        else:
+            self._enviar_json(404, {'erro': 'rota nao encontrada'})
 
     def do_DELETE(self):
         partes = urllib.parse.urlsplit(self.path)
@@ -284,29 +475,33 @@ class FGServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
 
 
 def main():
-    global SHARE_DIR
-
     print('=' * 60)
     print(' Folder Galery - Acesso pelo celular')
     print('=' * 60)
 
-    if len(sys.argv) > 1 and Path(sys.argv[1]).is_dir():
-        pasta = Path(sys.argv[1])
-    else:
+    informadas = [Path(a) for a in sys.argv[1:] if Path(a).is_dir()]
+    for pasta in informadas or carregar_pastas():
+        adicionar_pasta(pasta)
+    if not any(item['available'] for item in listar_pastas(False)):
         pasta = escolher_pasta()
-    if not pasta or not pasta.is_dir():
-        print('Nenhuma pasta valida foi escolhida. Encerrando.')
-        input('Pressione Enter para sair...')
-        return
-
-    SHARE_DIR = pasta.resolve()
+        if not pasta or not pasta.is_dir():
+            print('Nenhuma pasta valida foi escolhida. Encerrando.')
+            input('Pressione Enter para sair...')
+            return
+        adicionar_pasta(pasta)
+    salvar_pastas()
 
     ip = descobrir_ip_local()
     porta = escolher_porta()
     url = f'http://{ip}:{porta}/?token={TOKEN}&pair=1'
 
     print()
-    print(f'Compartilhando a pasta: {SHARE_DIR}')
+    print('Pastas compartilhadas:')
+    for item in listar_pastas(True):
+        aviso = '' if item['available'] else '  (nao encontrada)'
+        print(f'  - {item["path"]}{aviso}')
+    print('Para adicionar ou remover pastas, use o botao + ou as Configuracoes')
+    print('no navegador deste computador.')
     print()
     print('Deixe esta janela aberta enquanto estiver usando pelo celular.')
     print('Para encerrar, feche esta janela ou pressione Ctrl+C.')
@@ -340,4 +535,10 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    if sys.argv[1:] == ['--pick-folder']:
+        try:
+            sys.stdout.buffer.write(abrir_janela_de_pasta().encode('utf-8'))
+        except Exception:
+            sys.exit(1)
+    else:
+        main()

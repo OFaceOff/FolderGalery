@@ -21,7 +21,7 @@ const TEXT = {
         s2t: "Abra o iniciar.bat",
         s2d: "Entre na pasta FolderGal-LocalServer e dê dois cliques em iniciar.bat. Se o Windows mostrar um aviso, siga a orientação acima.",
         s3t: "Escolha a pasta",
-        s3d: "Selecione a pasta com as fotos e vídeos que você quer ver no celular.",
+        s3d: "Selecione a pasta com as fotos e vídeos que você quer ver no celular. Para compartilhar mais pastas, use o botão + no site que abre no computador.",
         s4t: "Libere no firewall",
         s4d: "Se o Windows perguntar sobre o Python, permita o acesso em redes privadas. Sem isso o celular não conecta.",
         s5t: "Leia o QR Code",
@@ -30,13 +30,13 @@ const TEXT = {
         iosQr: "O QR Code já leva o link completo, começando com http://. Se for digitar ou colar o endereço, use o link inteiro. Só os números (como 192.168.0.10) o Safari pode não abrir.",
         iosBlock: "Se o Safari disser que a navegação falhou porque só o HTTPS está ativado, abra o link no Chrome (permita o acesso à rede local se ele pedir). Outra opção é ir em Ajustes, Apps, Safari e desligar \"Aviso de Conexão Não Segura\", ligando de novo depois.",
         keepTitle: "O que fica no computador",
-        keep1: "Nada é instalado: o servidor usa só o que já vem com o Python.",
+        keep1: "Nada é instalado: o servidor usa só o que já vem com o Python. A lista de pastas escolhidas fica guardada dentro da pasta do servidor.",
         keep2: "Atalho na Área de Trabalho apenas se você rodar criar_atalho.bat.",
         keep3: "O Firewall do Windows pode guardar a permissão dada ao Python. Você pode remover nas configurações do firewall.",
         keep4: "Para remover, rode desinstalar.bat (o mesmo aviso do Windows pode aparecer). Ele apaga toda a pasta baixada; arquivos que você colocar nela são mantidos.",
         safeTitle: "Segurança",
         safe1: "O link muda toda vez que o servidor é aberto.",
-        safe2: "Quem tiver o link e estiver na mesma rede consegue ver e apagar arquivos da pasta escolhida.",
+        safe2: "Quem tiver o link e estiver na mesma rede consegue ver e apagar arquivos das pastas compartilhadas.",
         safe3: "A conexão dentro da rede não é criptografada. Use só no Wi-Fi de casa e nunca em redes públicas.",
         safe4: "Fechou a janela do servidor, o acesso acaba na hora.",
         code: "Ver o código antes de executar",
@@ -68,7 +68,7 @@ const TEXT = {
         s2t: "Open iniciar.bat",
         s2d: "Go into the FolderGal-LocalServer folder and double-click iniciar.bat. If Windows shows a warning, follow the guidance above.",
         s3t: "Pick the folder",
-        s3d: "Select the folder with the photos and videos you want to see on your phone.",
+        s3d: "Select the folder with the photos and videos you want to see on your phone. To share more folders, use the + button on the site that opens on your computer.",
         s4t: "Allow it in the firewall",
         s4d: "If Windows asks about Python, allow access on private networks. Without it the phone cannot connect.",
         s5t: "Scan the QR Code",
@@ -77,13 +77,13 @@ const TEXT = {
         iosQr: "The QR Code already carries the full link, starting with http://. If you type or paste the address, use the whole link. Safari may not open just the numbers (such as 192.168.0.10).",
         iosBlock: "If Safari says navigation failed because only HTTPS is allowed, open the link in Chrome (allow local network access if it asks). Another option is Settings, Apps, Safari, then turn off \"Not Secure Connection Warning\" and turn it back on afterwards.",
         keepTitle: "What stays on your computer",
-        keep1: "Nothing is installed: the server only uses what ships with Python.",
+        keep1: "Nothing is installed: the server only uses what ships with Python. The list of chosen folders is kept inside the server folder.",
         keep2: "A Desktop shortcut only if you run criar_atalho.bat.",
         keep3: "Windows Firewall may keep the permission given to Python. You can remove it in the firewall settings.",
         keep4: "To remove it, run desinstalar.bat (the same Windows warning may appear). It deletes the whole downloaded folder; files you added to it are kept.",
         safeTitle: "Security",
         safe1: "The link changes every time the server is started.",
-        safe2: "Anyone with the link on the same network can view and delete files in the chosen folder.",
+        safe2: "Anyone with the link on the same network can view and delete files in the shared folders.",
         safe3: "The connection inside your network is not encrypted. Use it on your home Wi-Fi only, never on public networks.",
         safe4: "Close the server window and access ends right away.",
         code: "Read the code before running it",
@@ -119,8 +119,8 @@ const PACKAGE_FILES = [
 ];
 
 const START_HERE = {
-    pt: ['Folder Galery no celular', '', '1. Extraia esta pasta do .zip.', '2. Abra a pasta FolderGal-LocalServer.', '3. Dê dois cliques em iniciar.bat.', '4. Escolha a pasta de fotos e vídeos.', '5. Se o Windows perguntar, permita o Python em redes privadas.', '6. Leia o QR Code com o celular, na mesma rede Wi-Fi.', '', 'NO IPHONE', 'O QR Code já leva o link completo. Se for digitar o endereço, comece com http:// e use o link inteiro.', 'Só os números o Safari pode não abrir. Se ele bloquear por causa do HTTPS, use o Chrome.', '', 'Para remover: feche a janela do servidor e rode desinstalar.bat. Ele apaga esta pasta; arquivos que você colocou aqui são mantidos.', '', 'AVISO DO WINDOWS', 'O Windows pode dizer que os arquivos .bat (como iniciar.bat e desinstalar.bat) são suspeitos.', 'Isso é esperado: foram baixados da internet e não têm assinatura digital.', 'Eles são limpos, sem código malicioso, e o código está no GitHub:', 'https://github.com/OFaceOff/FolderGalery/tree/main/FolderGal-LocalServer', 'Para continuar: "Mais informações" e "Executar assim mesmo", ou o botão "Executar".'],
-    en: ['Folder Galery on your phone', '', '1. Extract this folder from the .zip.', '2. Open the FolderGal-LocalServer folder.', '3. Double-click iniciar.bat.', '4. Pick your photos and videos folder.', '5. If Windows asks, allow Python on private networks.', '6. Scan the QR Code with your phone, on the same Wi-Fi.', '', 'ON IPHONE', 'The QR Code already carries the full link. If you type the address, start with http:// and use the whole link.', 'Safari may not open just the numbers. If it blocks it because of HTTPS, use Chrome.', '', 'To remove: close the server window and run desinstalar.bat. It deletes this folder; files you added here are kept.', '', 'WINDOWS WARNING', 'Windows may say the .bat files (such as iniciar.bat and desinstalar.bat) are suspicious.', 'This is expected: they were downloaded from the internet and are not digitally signed.', 'They are clean, with no malicious code, and the source is on GitHub:', 'https://github.com/OFaceOff/FolderGalery/tree/main/FolderGal-LocalServer', 'To continue: "More info" then "Run anyway", or the "Run" button.']
+    pt: ['Folder Galery no celular', '', '1. Extraia esta pasta do .zip.', '2. Abra a pasta FolderGal-LocalServer.', '3. Dê dois cliques em iniciar.bat.', '4. Escolha a pasta de fotos e vídeos.', '   Para compartilhar mais pastas, use o botão + no site que abre no computador.', '5. Se o Windows perguntar, permita o Python em redes privadas.', '6. Leia o QR Code com o celular, na mesma rede Wi-Fi.', '', 'NO IPHONE', 'O QR Code já leva o link completo. Se for digitar o endereço, comece com http:// e use o link inteiro.', 'Só os números o Safari pode não abrir. Se ele bloquear por causa do HTTPS, use o Chrome.', '', 'Para remover: feche a janela do servidor e rode desinstalar.bat. Ele apaga esta pasta; arquivos que você colocou aqui são mantidos.', '', 'AVISO DO WINDOWS', 'O Windows pode dizer que os arquivos .bat (como iniciar.bat e desinstalar.bat) são suspeitos.', 'Isso é esperado: foram baixados da internet e não têm assinatura digital.', 'Eles são limpos, sem código malicioso, e o código está no GitHub:', 'https://github.com/OFaceOff/FolderGalery/tree/main/FolderGal-LocalServer', 'Para continuar: "Mais informações" e "Executar assim mesmo", ou o botão "Executar".'],
+    en: ['Folder Galery on your phone', '', '1. Extract this folder from the .zip.', '2. Open the FolderGal-LocalServer folder.', '3. Double-click iniciar.bat.', '4. Pick your photos and videos folder.', '   To share more folders, use the + button on the site that opens on your computer.', '5. If Windows asks, allow Python on private networks.', '6. Scan the QR Code with your phone, on the same Wi-Fi.', '', 'ON IPHONE', 'The QR Code already carries the full link. If you type the address, start with http:// and use the whole link.', 'Safari may not open just the numbers. If it blocks it because of HTTPS, use Chrome.', '', 'To remove: close the server window and run desinstalar.bat. It deletes this folder; files you added here are kept.', '', 'WINDOWS WARNING', 'Windows may say the .bat files (such as iniciar.bat and desinstalar.bat) are suspicious.', 'This is expected: they were downloaded from the internet and are not digitally signed.', 'They are clean, with no malicious code, and the source is on GitHub:', 'https://github.com/OFaceOff/FolderGalery/tree/main/FolderGal-LocalServer', 'To continue: "More info" then "Run anyway", or the "Run" button.']
 };
 
 function currentLang() {
